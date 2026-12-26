@@ -1,0 +1,41 @@
+name: 功能建议
+description: 提出应用骨架、内置插件或管理后台的通用改进建议。
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先[搜索已有建议](https://github.com/catch-admin/go/issues?q=is%3Aissue+label%3Aenhancement)。
+        欢迎分享多个项目都能用到的改进。行业或客户专属功能建议通过[独立插件](https://go.catchadmin.com/docs/plugins/create/)实现。
+
+  - type: textarea
+    id: feature
+    attributes:
+      label: 功能描述
+      description: 你希望增加或改进什么功能？只填这一项就可以提交。
+      placeholder: 希望管理后台能记住每个用户选择的表格列。
+    validations:
+      required: true
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景（选填）
+      description: 你在什么情况下遇到了困难？也可以说说你期望的操作方式。
+      placeholder: 运营和财务人员每天查看同一张列表，关注的字段不同。
+
+  - type: textarea
+    id: references
+    attributes:
+      label: 参考资料（选填）
+      description: 可以附上截图、原型或链接。请先遮盖敏感信息。
+
+  - type: dropdown
+    id: participation
+    attributes:
+      label: 是否愿意参与实现（选填）
+      options:
+        - 愿意提交 PR
+        - 可以协助测试
+        - 仅提供建议

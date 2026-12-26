@@ -1,0 +1,46 @@
+/**
+ * Iframe 路由管理器
+ *
+ * 负责管理 iframe 类型的路由
+ *
+ * @module router/core/IframeRouteManager
+ */
+
+import type { AppRouteRecord } from '@/types/router'
+
+export class IframeRouteManager {
+  private static instance: IframeRouteManager
+  private iframeRoutes: AppRouteRecord[] = []
+
+  private constructor() {}
+
+  static getInstance(): IframeRouteManager {
+    if (!IframeRouteManager.instance) {
+      IframeRouteManager.instance = new IframeRouteManager()
+    }
+    return IframeRouteManager.instance
+  }
+
+  /**
+   * 添加 iframe 路由
+   */
+  add(route: AppRouteRecord): void {
+    if (!this.iframeRoutes.find((r) => r.path === route.path)) {
+      this.iframeRoutes.push(route)
+    }
+  }
+
+  /**
+   * 根据路径查找 iframe 路由
+   */
+  findByPath(path: string): AppRouteRecord | undefined {
+    return this.iframeRoutes.find((route) => route.path === path)
+  }
+
+  /**
+   * 清空所有 iframe 路由
+   */
+  clear(): void {
+    this.iframeRoutes = []
+  }
+}

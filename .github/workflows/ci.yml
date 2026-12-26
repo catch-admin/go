@@ -1,0 +1,179 @@
+name: Host CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: &docs
+      - '**/*.md'
+      - 'docs/**'
+  push:
+    branches: [main]
+    paths-ignore: *docs
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: host-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GOWORK: 'off'
+  APP_ENV: testing
+  HUSKY: '0'
+
+jobs:
+  postgres:
+    name: Go / PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres: &postgres
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: catchadmin
+          POSTGRES_PASSWORD: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U catchadmin -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis: &redis
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: &postgres-url postgres://catchadmin:ci@127.0.0.1:5432/catchadmin?sslmode=disable
+      LARAVEL_TEST_REDIS_URL: redis://127.0.0.1:6379/2
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            plugins/go.sum
+      - name: Check Go formatting
+        run: |
+          git ls-files -z '*.go' | xargs -0 gofmt -l | tee "$RUNNER_TEMP/gofmt.txt"
+          test ! -s "$RUNNER_TEMP/gofmt.txt"
+      - name: Build and vet both modules
+        run: |
+          go build -mod=readonly -o "$RUNNER_TEMP/app" .
+          go -C plugins build -mod=readonly ./...
+          go vet -mod=readonly ./...
+          go -C plugins vet -mod=readonly ./...
+      - &tests
+        name: Test the host and plugins
+        run: |
+          go test -mod=readonly -count=1 ./...
+          go -C plugins test -mod=readonly -count=1 ./...
+      - name: Install the backend and check generated API types
+        run: |
+          CATCHADMIN_ADMIN_PASSWORD="Ci1_$(openssl rand -hex 16)" \
+            "$RUNNER_TEMP/app" catch:install --no-interaction --no-dev --skip-frontend
+          "$RUNNER_TEMP/app" catch:check --json | tee "$RUNNER_TEMP/check.json"
+          jq -e '.issues == []' "$RUNNER_TEMP/check.json"
+          "$RUNNER_TEMP/app" catch:gen:types --json
+          files=$(git status --porcelain --untracked-files=all -- 'plugins/*/web/types/api.generated.ts')
+          if [[ -n "$files" ]]; then
+            echo "Run catch:gen:types and commit the generated files."
+            echo "$files"
+            exit 1
+          fi
+
+  mysql:
+    name: Go / MySQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: catchadmin
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 24
+      redis: *redis
+    env:
+      DATABASE_URL: mysql://root:ci@127.0.0.1:3306/catchadmin
+      LARAVEL_TEST_REDIS_URL: redis://127.0.0.1:6379/2
+    steps:
+      - *checkout
+      - *setup-go
+      - *tests
+
+  frontend:
+    name: Vue and Inertia
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - &setup-node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.x'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - &setup-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: '12.26.0'
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+      - name: Check the admin frontend and plugin pages
+        run: |
+          cp frontend/.env.example frontend/.env.local
+          pnpm --dir frontend install --frozen-lockfile
+          # Vite generates .auto-import.json for ESLint on a clean checkout.
+          pnpm --dir frontend run build
+          pnpm --dir frontend run lint
+          pnpm --dir frontend run test:access
+      - name: Check the Inertia frontend
+        run: |
+          npm ci
+          npm run types:check
+          npm run build
+
+  install:
+    name: Install a clean release archive
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres: *postgres
+      redis: *redis
+    env:
+      DATABASE_URL: *postgres-url
+    steps:
+      - *checkout
+      - *setup-go
+      - *setup-node
+      - *setup-pnpm
+      - name: Package, verify and install from scratch
+        run: |
+          .github/scripts/package.sh "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          sha256sum --check catchadmin.zip.sha256
+          unzip -q catchadmin.zip
+          cd catchadmin
+          test -x up.sh
+          go build -mod=readonly -o "$RUNNER_TEMP/app" .
+          CATCHADMIN_ADMIN_PASSWORD="Ci1_$(openssl rand -hex 16)" \
+            "$RUNNER_TEMP/app" catch:install --no-interaction --no-dev
+          "$RUNNER_TEMP/app" catch:check --json | tee "$RUNNER_TEMP/check.json"
+          jq -e '.issues == []' "$RUNNER_TEMP/check.json"

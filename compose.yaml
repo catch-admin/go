@@ -1,0 +1,87 @@
+# 本地开发用 ./up.sh 启动。三个 IMAGE 变量都可以填写完整的国内仓库地址。
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    environment:
+      POSTGRES_USER: catchadmin
+      POSTGRES_PASSWORD: local-only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catchadmin"]
+      interval: 2s
+      retries: 30
+
+  api:
+    image: ${GO_IMAGE:-golang:1.27-alpine}
+    working_dir: /app
+    command: /src/up.sh api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOPROXY: ${GOPROXY:-https://goproxy.cn}
+      GOFLAGS: -tags=timetzdata
+      CGO_ENABLED: "0"
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_BASE_PATH: /app
+      APP_URL: http://127.0.0.1:${WEB_PORT:-8008}
+      APP_TIMEZONE: Asia/Shanghai
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8000"
+      CATCHADMIN_ROUTE_PREFIX: /admin
+      DATABASE_URL: postgres://catchadmin:local-only@db:5432/catchadmin?sslmode=disable
+      DB_READ_HOSTS: ""
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+    volumes:
+      - .:/src:ro
+      - runtime:/app
+      - ./public:/app/public:ro
+      - go:/go
+      - gobuild:/root/.cache/go-build
+    tmpfs:
+      - /src/storage:exec
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8000/up"]
+      interval: 3s
+      timeout: 3s
+      start_period: 5m
+      retries: 15
+
+  web:
+    image: ${NODE_IMAGE:-node:22-bookworm-slim}
+    working_dir: /src/ui
+    command: /src/up.sh web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8008}:8008"
+    environment:
+      npm_config_registry: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+      VITE_ADMIN_PROXY_TARGET: http://api:8000
+      VITE_API_PROXY_URL: http://api:8000
+      VITE_ADMIN_ROUTE_PREFIX: /admin
+      VITE_API_URL: /
+      HUSKY: "0"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./up.sh:/src/up.sh:ro
+      - ./${UI_DIR:-frontend}:/src/ui
+      - ./plugins:/src/plugins:ro
+      - modules:/src/ui/node_modules
+      - pnpm:/pnpm
+    healthcheck:
+      test: ["CMD", "/src/up.sh", "health"]
+      interval: 5s
+      timeout: 4s
+      start_period: 5m
+      retries: 12
+
+volumes:
+  pgdata:
+  runtime:
+  go:
+  gobuild:
+  modules:
+  pnpm:

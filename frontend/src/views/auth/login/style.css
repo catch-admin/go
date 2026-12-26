@@ -1,0 +1,57 @@
+@reference '@styles/core/tailwind.css';
+
+/* 授权页右侧区域 */
+.auth-right-wrap {
+  @apply flex items-center justify-center min-h-full pt-20 pb-12 px-7 bg-box
+    animate-[slideInRight_0.3s_cubic-bezier(0.25,0.46,0.45,0.94)_forwards]
+    max-md:animate-none motion-reduce:animate-none;
+
+  .form {
+    @apply w-full max-w-[392px] min-w-0;
+  }
+
+  .title {
+    @apply text-g-900 text-[30px] leading-tight tracking-tight font-semibold max-sm:text-2xl;
+  }
+
+  .sub-title {
+    @apply mt-[10px] text-g-600 text-sm;
+  }
+
+  .custom-height {
+    @apply !h-11;
+
+    --el-border-radius-base: 8px;
+  }
+
+  .el-button.custom-height {
+    font-weight: 600;
+    border-radius: var(--el-border-radius-base);
+  }
+
+  .text-gray-600 {
+    color: var(--admin-gray-600);
+  }
+
+  a {
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
+/* 滑入动画 */
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

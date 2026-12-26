@@ -1,0 +1,10 @@
+packages:
+  - '../plugins/*/web'
+
+allowBuilds:
+  '@parcel/watcher': true
+  '@tailwindcss/oxide': true
+  core-js: false
+  es5-ext: false
+  esbuild: true
+  vue-demi: true

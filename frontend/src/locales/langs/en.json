@@ -1,0 +1,481 @@
+{
+  "httpMsg": {
+    "unauthorized": "Unauthorized access, please login again",
+    "forbidden": "Access to this resource is forbidden",
+    "notFound": "The requested resource does not exist",
+    "methodNotAllowed": "Request method not allowed",
+    "requestTimeout": "Request timeout, please try again later",
+    "internalServerError": "Internal server error, please try again later",
+    "badGateway": "Bad gateway error, please try again later",
+    "serviceUnavailable": "Service temporarily unavailable, please try again later",
+    "gatewayTimeout": "Gateway timeout, please try again later",
+    "requestCancelled": "Request cancelled",
+    "networkError": "Network connection error, please check your connection",
+    "requestFailed": "Request failed",
+    "requestConfigError": "Request configuration error"
+  },
+  "topBar": {
+    "search": {
+      "title": "Search"
+    },
+    "user": {
+      "userCenter": "User center",
+      "signedIn": "Signed in",
+      "docs": "Project docs",
+      "github": "Source code",
+      "lockScreen": "Lock screen",
+      "logout": "Log out"
+    },
+    "guide": {
+      "menu": {
+        "title": "Sidebar",
+        "description": "Expand or collapse the sidebar to make room for your work."
+      },
+      "search": {
+        "title": "Global search",
+        "description": "Find a page by menu name. Press Ctrl + K or ⌘ + K to open search."
+      },
+      "tabs": {
+        "title": "Tabs",
+        "description": "Select a tab to switch pages. Right-click to close other tabs."
+      },
+      "settings": {
+        "title": "Display settings",
+        "description": "Choose a theme color, menu layout and tab style."
+      },
+      "user": {
+        "title": "Account menu",
+        "description": "Open your profile, lock the screen or sign out."
+      }
+    },
+    "language": "Change language"
+  },
+  "common": {
+    "tips": "Prompt",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "logOutTips": "Do you want to log out?",
+    "view": "View",
+    "details": "View details",
+    "more": "View more",
+    "save": "Save",
+    "remove": "Remove",
+    "refresh": "Refresh",
+    "close": "Close",
+    "clear": "Clear",
+    "sort": "Sort order",
+    "empty": "No data",
+    "copied": "Copied",
+    "confirmAction": "Confirm action",
+    "userAvatar": "User avatar",
+    "background": "Background",
+    "unknown": "Unknown error",
+    "navFailed": "Unable to update navigation. Refresh the page.",
+    "invalidAdminUrl": "Invalid admin request URL",
+    "invalidPage": "Invalid page response. Expected a data array and valid current, size and total values.",
+    "loadTable": "Failed to load table data",
+    "invalidHex": "Invalid hex color",
+    "invalidRgb": "Invalid RGB color",
+    "componentMissing": "Component not found: {path}",
+    "read": "{time} read",
+    "cover": "Cover image",
+    "preview": "Preview",
+    "downloadImage": "Download image",
+    "chooseImage": "Choose image",
+    "breadcrumb": "Breadcrumb"
+  },
+  "search": {
+    "placeholder": "Search page",
+    "historyTitle": "Search history",
+    "switchKeydown": "Navigate",
+    "selectKeydown": "Select",
+    "exitKeydown": "Close"
+  },
+  "setting": {
+    "menuType": {
+      "title": "Menu Layout",
+      "list": ["Vertical", "Horizontal", "Mixed", "Dual"]
+    },
+    "theme": {
+      "title": "Theme Style",
+      "list": ["Light", "Dark", "System"]
+    },
+    "menu": {
+      "title": "Menu Style"
+    },
+    "color": {
+      "title": "Theme Color"
+    },
+    "box": {
+      "title": "Box Style",
+      "list": ["Border", "Shadow"]
+    },
+    "container": {
+      "title": "Container Width",
+      "list": ["Full", "Boxed"]
+    },
+    "basics": {
+      "title": "Basic Config",
+      "list": {
+        "multiTab": "Show work tab",
+        "accordion": "Sidebar opens accordion",
+        "collapseSidebar": "Show sidebar button",
+        "reloadPage": "Show reload page button",
+        "fastEnter": "Show fast enter",
+        "breadcrumb": "Show crumb navigation",
+        "language": "Show multilingual selection",
+        "progressBar": "Show top progress bar",
+        "weakMode": "Color Weakness Mode",
+        "watermark": "Global watermark",
+        "menuWidth": "Menu width",
+        "tabStyle": "Tab style",
+        "pageTransition": "Page animation",
+        "borderRadius": "Custom radius"
+      }
+    },
+    "tabStyle": {
+      "default": "Default",
+      "card": "Card",
+      "google": "Chrome"
+    },
+    "transition": {
+      "list": {
+        "none": "None",
+        "fade": "Fade",
+        "slideLeft": "Slide Left",
+        "slideBottom": "Slide Bottom",
+        "slideTop": "Slide Top"
+      }
+    },
+    "actions": {
+      "resetConfig": "Reset Config",
+      "copyConfig": "Copy Config",
+      "copySuccess": "Configuration copied to clipboard, paste it into src/config/setting.ts file",
+      "copyFailed": "Copy failed, please try again",
+      "resetFailed": "Reset failed, please refresh the page and try again"
+    }
+  },
+  "notice": {
+    "title": "Notice",
+    "bell": "Notifications, {count} unread",
+    "all": "All",
+    "unread": "Unread",
+    "readAll": "Mark all as read",
+    "read": "Mark as read",
+    "empty": "No notifications",
+    "emptyUnread": "No unread notifications",
+    "loading": "Loading…",
+    "failed": "Could not load notifications",
+    "retry": "Retry",
+    "more": "Load more",
+    "refresh": "Notifications updated. Refresh",
+    "download": "Download result",
+    "corrections": "Download corrections"
+  },
+  "worktab": {
+    "btn": {
+      "refresh": "Refresh",
+      "fixed": "Fixed",
+      "unfixed": "Unfixed",
+      "closeLeft": "Close left",
+      "closeRight": "Close right",
+      "closeOther": "Close other",
+      "closeAll": "Close all"
+    }
+  },
+  "login": {
+    "leftView": {
+      "title": "A backend system of beauty and efficiency",
+      "subTitle": "A sleek and practical interface for a great user experience"
+    },
+    "title": "Welcome back",
+    "subTitle": "Please enter your account and password to login",
+    "roles": {
+      "super": "Super Admin",
+      "admin": "Admin",
+      "user": "User"
+    },
+    "placeholder": {
+      "username": "Please enter your account",
+      "password": "Please enter your password",
+      "slider": "Please slide to verify"
+    },
+    "sliderText": "Please slide to verify",
+    "sliderSuccessText": "Verification successful",
+    "rememberPwd": "Remember password",
+    "forgetPwd": "Forgot password",
+    "btnText": "Login",
+    "noAccount": "No account yet?",
+    "register": "Register",
+    "success": {
+      "title": "Login successful",
+      "message": "Welcome back"
+    }
+  },
+  "register": {
+    "title": "Create account",
+    "subTitle": "Welcome to join us, please fill in the following information to complete the registration",
+    "placeholder": {
+      "username": "Please enter your account",
+      "password": "Please enter your password",
+      "confirmPassword": "Please enter your password again"
+    },
+    "rule": {
+      "confirmPasswordRequired": "Please enter your password again",
+      "passwordMismatch": "The two passwords are inconsistent!",
+      "usernameLength": "The length is 3 to 20 characters",
+      "passwordLength": "The password length cannot be less than 6 digits",
+      "agreementRequired": "Please agree to the privacy policy"
+    },
+    "agreeText": "I agree",
+    "privacyPolicy": "Privacy policy",
+    "submitBtnText": "Register",
+    "hasAccount": "Already have an account?",
+    "toLogin": "To login",
+    "success": "Registration successful"
+  },
+  "lockScreen": {
+    "pwdError": "Password error",
+    "lock": {
+      "inputPlaceholder": "Please input lock screen password",
+      "btnText": "Lock"
+    },
+    "unlock": {
+      "inputPlaceholder": "Please input unlock password",
+      "btnText": "Unlock",
+      "backBtnText": "Back to login"
+    },
+    "locked": "System locked",
+    "detected": "Developer tools are open",
+    "resume": "Close developer tools to continue",
+    "security": "Security lock activated"
+  },
+  "greeting": {
+    "dawn": "Good morning!",
+    "morning": "Good morning!",
+    "afternoon": "Good afternoon!",
+    "evening": "Good evening!"
+  },
+  "exceptionPage": {
+    "403": "Sorry, you do not have permission to access this page",
+    "404": "Sorry, the page you are trying to access does not exist",
+    "500": "Sorry, there was an error on the server",
+    "gohome": "Go Home"
+  },
+  "menus": {
+    "login": {
+      "title": "Login"
+    },
+    "register": {
+      "title": "Register"
+    },
+    "outside": {
+      "title": "Outside"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "console": "Console"
+    },
+    "result": {
+      "title": "Result Page",
+      "success": "Success",
+      "fail": "Fail"
+    },
+    "exception": {
+      "title": "Exception",
+      "forbidden": "403",
+      "notFound": "404",
+      "serverError": "500"
+    },
+    "system": {
+      "userCenter": "User Center"
+    }
+  },
+  "table": {
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "loadFailed": "Failed to load the list",
+    "retry": "Retry",
+    "form": {
+      "reset": "Reset",
+      "submit": "Submit"
+    },
+    "searchBar": {
+      "reset": "Reset",
+      "search": "Search",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "searchInputPlaceholder": "Please enter",
+      "searchSelectPlaceholder": "Please select"
+    },
+    "selection": "Select",
+    "sizeOptions": {
+      "small": "Compact",
+      "default": "Default",
+      "large": "Loose"
+    },
+    "column": {
+      "selection": "Select",
+      "expand": "Expand",
+      "index": "Index"
+    },
+    "zebra": "Zebra",
+    "border": "Border",
+    "headerBackground": "Header BG"
+  },
+  "attachment": {
+    "image": "Image",
+    "file": "File",
+    "document": "Document",
+    "video": "Video",
+    "audio": "Audio",
+    "archive": "Archive",
+    "other": "Other",
+    "root": "Root folder",
+    "title": "Select attachments",
+    "only": "{kind} only",
+    "multiple": "Multiple selection",
+    "single": "Single selection",
+    "scope": "File scope",
+    "own": "My uploads",
+    "all": "All accessible files",
+    "allFolders": "All folders",
+    "folder": "Folder",
+    "allTypes": "All types",
+    "type": "File type",
+    "search": "Search by file name",
+    "loading": "Loading…",
+    "failed": "Failed to load files",
+    "empty": "No matching files",
+    "name": "File name",
+    "size": "Size",
+    "owner": "Uploaded by",
+    "uploaded": "Uploaded at",
+    "added": "Added",
+    "current": "Current",
+    "images": "{count} images | {count} image | {count} images",
+    "files": "{count} files | {count} file | {count} files",
+    "selected": "Selected: {amount}",
+    "selectImage": "Select an image",
+    "selectFile": "Select a file",
+    "confirm": "Confirm selection",
+    "change": "Replace attachment",
+    "choose": "Select attachment",
+    "denied": "You do not have permission to select attachments"
+  },
+  "excel": {
+    "disabled": "XLSX uploads are disabled",
+    "invalid": "Upload an XLSX file",
+    "exportQueued": "Export queued for {name}. Task #{id}",
+    "importQueued": "Import queued for {name}. Task #{id}",
+    "template": "{name}-import-template.xlsx",
+    "importTitle": "Import {name}",
+    "export": "Export",
+    "import": "Import",
+    "help": "Use the template or upload the corrected file.",
+    "downloadTemplate": "Download template",
+    "contactAdmin": "XLSX uploads are disabled. Contact your administrator.",
+    "removeFirst": "Remove the selected file before choosing another.",
+    "pick": "Click or drop an XLSX file here (maximum {max} KB)",
+    "submit": "Start import",
+    "waiting": "Queued",
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "id": "Task ID",
+    "name": "Resource",
+    "type": "Type",
+    "status": "Status",
+    "processed": "Processed",
+    "success": "Succeeded",
+    "fail": "Failed",
+    "created": "Created at",
+    "actions": "Actions",
+    "suffix": "-corrections.xlsx",
+    "history": "Import and export history",
+    "loadFailed": "Failed to load history",
+    "empty": "No imports or exports yet",
+    "reason": "Failure reason",
+    "viewReason": "View error",
+    "expired": "File expired",
+    "corrections": "Corrections",
+    "result": "Export"
+  },
+  "upload": {
+    "noConfig": "Upload settings are unavailable. Refresh the page.",
+    "longName": "File names cannot exceed 255 characters",
+    "empty": "The file is empty",
+    "tooLarge": "The file cannot exceed {max} KB",
+    "unsupported": "Unsupported file format",
+    "badImage": "Unsupported image format",
+    "imageLimit": "Up to {max} KB per image",
+    "fileLimit": "Up to {max} KB per file. {imageLimit}",
+    "count": ", up to {count} in total",
+    "hint": "Accepted formats: {types}. {limits}{countHint}",
+    "limit": "Upload limit reached",
+    "full": "Limit reached",
+    "add": "Add more",
+    "replace": "Replace {kind}",
+    "choose": "Choose {kind}",
+    "drag": "or drop a {kind} here",
+    "center": "File center",
+    "denied": "You do not have permission to upload files",
+    "waiting": "Waiting to upload",
+    "failed": "Upload failed",
+    "preview": "Preview {alt}",
+    "remove": "Remove {alt}",
+    "change": "Change {alt}",
+    "image": "Upload {alt}",
+    "changeImage": "Change image",
+    "success": "Image uploaded",
+    "imageFailed": "Image upload failed",
+    "noUrl": "The image was uploaded, but storage did not provide a public URL for embedding it.",
+    "editor": "Start typing…"
+  },
+  "chat": {
+    "online": "Online",
+    "offline": "Offline",
+    "enter": "Type a message",
+    "send": "Send",
+    "bot": "{name} assistant",
+    "hello": "Hello! I’m your AI assistant. How can I help?",
+    "intro": "How do I use this system?",
+    "menu": "Here’s a quick tour. Use the menu on the left to open each module…",
+    "question": "Could you tell me more about analytics?",
+    "analytics": "Analytics tracks key metrics in real time and generates detailed reports…",
+    "start": "How do I get started?",
+    "project": "Create a project and add your data sources. Analysis starts automatically.",
+    "thanks": "Got it. Thanks!",
+    "reply": "You’re welcome. Let me know if you have any more questions."
+  },
+  "quickLinks": {
+    "title": "Quick links",
+    "overview": "Overview and statistics",
+    "website": "CatchAdmin website",
+    "resources": "Project information and resources",
+    "guide": "CatchAdmin Go guide",
+    "source": "Browse the project on GitHub"
+  },
+  "result": {
+    "failed": "Submission failed",
+    "correct": "Check the following information and submit again.",
+    "errors": "Resolve the following issues:",
+    "frozen": "Your account is frozen",
+    "ineligible": "You are not eligible to apply yet",
+    "edit": "Back to edit",
+    "success": "Submitted successfully",
+    "message": "Use a result page for multi-step operations. For simple actions, show a message. Add supporting details in the shaded area.",
+    "pending": "Your application is awaiting department review.",
+    "print": "Print"
+  },
+  "chart": {
+    "positive": "Positive",
+    "negative": "Negative",
+    "share": "Share",
+    "time": "Time",
+    "open": "Open",
+    "close": "Close",
+    "low": "Low",
+    "high": "High"
+  }
+}

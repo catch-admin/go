@@ -1,0 +1,232 @@
+@import 'tailwindcss';
+@source '../../../../../plugins/*/web/**/*.{vue,ts,tsx,js,jsx,html}';
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==================== Light Mode Variables ==================== */
+:root {
+  /* Base Colors */
+  --admin-color: #ffffff;
+  --theme-color: var(--admin-accent);
+
+  /* 由用户主题色派生文字、按钮和选中底色。 */
+  --admin-accent: color-mix(in srgb, var(--main-color) 65%, #341375);
+  --admin-accent-fill: var(--admin-accent);
+  --admin-accent-soft: color-mix(in srgb, var(--main-color) 10%, var(--default-box-color));
+
+  /* Theme Colors */
+  --admin-primary: var(--admin-accent);
+  --admin-secondary: var(--admin-accent);
+  --admin-error: var(--admin-danger);
+  --admin-info: var(--admin-gray-600);
+  --admin-success: #14835e;
+  --admin-warning: #975905;
+  --admin-danger: #cf364c;
+
+  /* Gray Scale - Light Mode */
+  --admin-gray-100: #f8f9fb;
+  --admin-gray-200: #f0f2f5;
+  --admin-gray-300: #e7e9ef;
+  --admin-gray-400: #d5d9e1;
+  --admin-gray-500: #717889;
+  --admin-gray-600: #61697b;
+  --admin-gray-700: #454c5d;
+  --admin-gray-800: #2b3140;
+  --admin-gray-900: #181d29;
+
+  /* Border Colors */
+  --admin-card-border: var(--default-border);
+
+  --default-border: var(--admin-gray-300);
+  --default-border-dashed: var(--admin-gray-400);
+
+  /* Background Colors */
+  --default-bg-color: #f6f7f9;
+  --default-box-color: #ffffff;
+  --admin-code-bg: #282c34;
+
+  /* Hover Color */
+  --admin-hover-color: var(--admin-gray-200);
+
+  /* Active Color */
+  --admin-active-color: #eff1f5;
+
+  /* Element Component Active Color */
+  --admin-el-active-color: #eff1f5;
+}
+
+/* ==================== Dark Mode Variables ==================== */
+.dark {
+  /* Base Colors */
+  --admin-color: #000000;
+  --admin-accent: color-mix(in srgb, var(--main-color) 60%, white);
+  --admin-accent-fill: color-mix(in srgb, var(--main-color) 74%, #201264);
+  --admin-accent-soft: color-mix(in srgb, var(--main-color) 17%, var(--default-box-color));
+  --admin-success: #54d6a2;
+  --admin-warning: #f5bd65;
+  --admin-danger: #ff8592;
+
+  /* Gray Scale - Dark Mode */
+  --admin-gray-100: #1a1c23;
+  --admin-gray-200: #23262e;
+  --admin-gray-300: #31343e;
+  --admin-gray-400: #464b59;
+  --admin-gray-500: #9299ac;
+  --admin-gray-600: #a5adbf;
+  --admin-gray-700: #c3cad8;
+  --admin-gray-800: #dde1ec;
+  --admin-gray-900: #f4f5fa;
+
+  /* Border Colors */
+  --admin-card-border: var(--default-border);
+
+  --default-border: #303440;
+  --default-border-dashed: #363843;
+
+  /* Background Colors */
+  --default-bg-color: #111318;
+  --default-box-color: #191b22;
+  --admin-code-bg: #252525;
+
+  /* Hover Color */
+  --admin-hover-color: #292d37;
+
+  /* Active Color */
+  --admin-active-color: #242833;
+
+  /* Element Component Active Color */
+  --admin-el-active-color: #303440;
+}
+
+:root,
+.dark {
+  --admin-panel-radius: calc(var(--custom-radius) / 2 + 4px);
+  --admin-focus-ring: 3px solid color-mix(in srgb, var(--admin-accent) 15%, transparent);
+  --admin-line-soft: color-mix(in srgb, var(--default-border) 70%, var(--default-box-color));
+  --admin-accent-hover: color-mix(in srgb, var(--admin-accent) 8%, var(--admin-accent-soft));
+  --admin-gray-50: var(--default-bg-color);
+  --admin-bg-color: var(--default-box-color);
+  --admin-c-border-2: var(--default-border);
+}
+
+/* ==================== Tailwind Theme Configuration ==================== */
+@theme {
+  /* Box Color (Light: white / Dark: black) */
+  --color-box: var(--default-box-color);
+
+  /* System Theme Color */
+  --color-theme: var(--theme-color);
+
+  /* Hover Color */
+  --color-hover-color: var(--admin-hover-color);
+
+  /* Active Color */
+  --color-active-color: var(--admin-active-color);
+
+  /* Active Color */
+  --color-el-active-color: var(--admin-active-color);
+
+  /* ElementPlus Theme Colors */
+  --color-primary: var(--admin-primary);
+  --color-secondary: var(--admin-secondary);
+  --color-error: var(--admin-error);
+  --color-info: var(--admin-info);
+  --color-success: var(--admin-success);
+  --color-warning: var(--admin-warning);
+  --color-danger: var(--admin-danger);
+
+  /* Gray Scale Colors (Auto-adapts to dark mode) */
+  --color-g-100: var(--admin-gray-100);
+  --color-g-200: var(--admin-gray-200);
+  --color-g-300: var(--admin-gray-300);
+  --color-g-400: var(--admin-gray-400);
+  --color-g-500: var(--admin-gray-500);
+  --color-g-600: var(--admin-gray-600);
+  --color-g-700: var(--admin-gray-700);
+  --color-g-800: var(--admin-gray-800);
+  --color-g-900: var(--admin-gray-900);
+}
+
+/* ==================== Custom Border Radius Utilities ==================== */
+@utility rounded-custom-xs {
+  border-radius: calc(var(--custom-radius) / 2);
+}
+
+@utility rounded-custom-sm {
+  border-radius: calc(var(--custom-radius) / 2 + 2px);
+}
+
+/* ==================== Custom Utility Classes ==================== */
+@layer utilities {
+  /* Flexbox Layout Utilities */
+  .flex-c {
+    @apply flex items-center;
+  }
+
+  .flex-b {
+    @apply flex justify-between;
+  }
+
+  .flex-cc {
+    @apply flex items-center justify-center;
+  }
+
+  .flex-cb {
+    @apply flex items-center justify-between;
+  }
+
+  /* Transition Utilities */
+  .tad-200 {
+    @apply transition-all duration-200;
+  }
+
+  .tad-300 {
+    @apply transition-all duration-300;
+  }
+
+  /* Border Utilities */
+  .border-full-d {
+    @apply border border-[var(--default-border)];
+  }
+
+  .border-b-d {
+    @apply border-b border-[var(--default-border)];
+  }
+
+  .border-t-d {
+    @apply border-t border-[var(--default-border)];
+  }
+
+  .border-l-d {
+    @apply border-l border-[var(--default-border)];
+  }
+
+  .border-r-d {
+    @apply border-r border-[var(--default-border)];
+  }
+
+  /* Cursor Utilities */
+  .c-p {
+    @apply cursor-pointer;
+  }
+}
+
+/* ==================== Custom Component Classes ==================== */
+@layer components {
+  .admin-card-header {
+    @apply flex justify-between pr-6 pb-1;
+
+    .title {
+      h4 {
+        @apply text-base font-semibold text-g-900;
+      }
+
+      p {
+        @apply mt-1 text-sm text-g-600;
+
+        span {
+          @apply ml-2 font-medium;
+        }
+      }
+    }
+  }
+}

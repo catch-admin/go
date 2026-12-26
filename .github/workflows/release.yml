@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check stable version
+        run: '[[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]'
+      - name: Package application
+        run: .github/scripts/package.sh "$RUNNER_TEMP/release"
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Verify standalone project
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          sha256sum --check catchadmin.zip.sha256
+          unzip -q catchadmin.zip
+          cd catchadmin
+          test -x up.sh
+          go mod download
+          go build -mod=readonly -o "$RUNNER_TEMP/app" .
+          "$RUNNER_TEMP/app" catch:install --help
+      - name: Publish installation files
+        working-directory: ${{ runner.temp }}/release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes --latest catchadmin.zip catchadmin.zip.sha256

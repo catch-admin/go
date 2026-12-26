@@ -1,0 +1,10 @@
+.admin-editor-form {
+  container-type: inline-size;
+}
+
+@container (width < 520px) {
+  .admin-editor-form > .el-row > .el-col {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+}

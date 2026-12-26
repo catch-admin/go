@@ -1,0 +1,182 @@
+import { defineConfig, loadEnv } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import path from 'path'
+import { existsSync, readdirSync } from 'node:fs'
+import { fileURLToPath } from 'url'
+import vueDevTools from 'vite-plugin-vue-devtools'
+import viteCompression from 'vite-plugin-compression'
+import Components from 'unplugin-vue-components/vite'
+import AutoImport from 'unplugin-auto-import/vite'
+import ElementPlus from 'unplugin-element-plus/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import tailwindcss from '@tailwindcss/vite'
+import { resolveLoginPath } from './src/router/loginPath.ts'
+import { watchPluginCatalogs } from './scripts/plugin-catalogs.ts'
+import { componentGlobs } from './scripts/plugin-components.ts'
+import frontendPackage from './package.json' with { type: 'json' }
+// import { visualizer } from 'rollup-plugin-visualizer'
+
+export default ({ mode }: { mode: string }) => {
+  const root = process.cwd()
+  const plugins = path.resolve(root, '../plugins')
+  const pluginDirs = readdirSync(plugins, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(plugins, entry.name))
+  const pluginAssetDirs = pluginDirs
+    .flatMap((dir) => ['web', 'lang'].map((name) => path.join(dir, name)))
+    .filter((dir) => existsSync(dir))
+  const env = loadEnv(mode, root)
+  const loginPath = resolveLoginPath(env.VITE_ADMIN_LOGIN_PATH)
+  const { VITE_VERSION, VITE_PORT, VITE_BASE_URL, VITE_API_URL, VITE_API_PROXY_URL } = env
+
+  const adminPrefix = (env.VITE_ADMIN_ROUTE_PREFIX || '/admin').replace(/^\/+|\/+$/g, '')
+  const adminProxy = {
+    target: env.VITE_ADMIN_PROXY_TARGET || 'http://127.0.0.1:8000',
+    changeOrigin: true
+  }
+
+  console.log(`🚀 API_URL = ${VITE_API_URL}`)
+  console.log(`🚀 VERSION = ${VITE_VERSION}`)
+
+  return defineConfig({
+    define: {
+      __APP_VERSION__: JSON.stringify(VITE_VERSION)
+    },
+    base: VITE_BASE_URL,
+    server: {
+      port: Number(VITE_PORT),
+      open: `/#${loginPath}`,
+      fs: { allow: [root, ...pluginAssetDirs] },
+      proxy: {
+        ...(adminPrefix && { [`/${adminPrefix}/`]: adminProxy }),
+        '/api': {
+          target: VITE_API_PROXY_URL,
+          changeOrigin: true
+        }
+      },
+      host: true
+    },
+    // 路径别名
+    resolve: {
+      dedupe: Object.keys(frontendPackage.dependencies),
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        '@plugins': plugins,
+        '@views': resolvePath('src/views'),
+        '@imgs': resolvePath('src/assets/images'),
+        '@icons': resolvePath('src/assets/icons'),
+        '@utils': resolvePath('src/utils'),
+        '@stores': resolvePath('src/store'),
+        '@styles': resolvePath('src/assets/styles')
+      }
+    },
+    build: {
+      target: 'es2015',
+      outDir: 'dist',
+      chunkSizeWarningLimit: 2000,
+      rolldownOptions: {
+        output: {
+          minify: { compress: { dropConsole: true, dropDebugger: true }, mangle: true }
+        }
+      },
+      dynamicImportVarsOptions: {
+        warnOnError: true,
+        exclude: [],
+        include: ['src/views/**/*.vue']
+      }
+    },
+    plugins: [
+      watchPluginCatalogs(pluginDirs),
+      vue(),
+      tailwindcss(),
+      // 自动按需导入 API
+      AutoImport({
+        imports: ['vue', 'vue-router', 'pinia', '@vueuse/core'],
+        dts: 'src/types/import/auto-imports.d.ts',
+        resolvers: [ElementPlusResolver()],
+        eslintrc: {
+          enabled: true,
+          filepath: './.auto-import.json',
+          globalsPropValue: true
+        }
+      }),
+      // 自动按需导入组件
+      Components({
+        globs: componentGlobs(root),
+        dts: 'src/types/import/components.d.ts',
+        resolvers: [ElementPlusResolver()]
+      }),
+      // 按需定制主题配置
+      ElementPlus({
+        useSource: true
+      }),
+      // 压缩
+      viteCompression({
+        verbose: false, // 是否在控制台输出压缩结果
+        disable: false, // 是否禁用
+        algorithm: 'gzip', // 压缩算法
+        ext: '.gz', // 压缩后的文件名后缀
+        threshold: 10240, // 只有大小大于该值的资源会被处理 10240B = 10KB
+        deleteOriginFile: false // 压缩后是否删除原文件
+      }),
+      vueDevTools()
+      // 打包分析
+      // visualizer({
+      //   open: true,
+      //   gzipSize: true,
+      //   brotliSize: true,
+      //   filename: 'dist/stats.html' // 分析图生成的文件名及路径
+      // }),
+    ],
+    // 依赖预构建：避免运行时重复请求与转换，提升首次加载速度
+    optimizeDeps: {
+      include: [
+        'echarts/core',
+        'echarts/charts',
+        'echarts/components',
+        'echarts/renderers',
+        'xgplayer',
+        'crypto-js',
+        'file-saver',
+        'vue-img-cutter',
+        'element-plus/es',
+        ...readdirSync(new URL('./components/', import.meta.resolve('element-plus/es')), {
+          recursive: true,
+          encoding: 'utf8'
+        })
+          .map((file) => file.split(path.sep).join('/'))
+          .filter((file) => /\/style\/(css|index)\.mjs$/.test(file))
+          .map((file) => 'element-plus/es/components/' + file.slice(0, -4))
+      ]
+    },
+    css: {
+      preprocessorOptions: {
+        // sass variable and mixin
+        scss: {
+          additionalData: `
+            @use "@styles/core/el-light.scss" as *;
+            @use "@styles/core/mixin.scss" as *;
+          `
+        }
+      },
+      postcss: {
+        plugins: [
+          {
+            postcssPlugin: 'internal:charset-removal',
+            AtRule: {
+              charset: (atRule) => {
+                if (atRule.name === 'charset') {
+                  atRule.remove()
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  })
+}
+
+function resolvePath(paths: string) {
+  return path.resolve(import.meta.dirname, paths)
+}

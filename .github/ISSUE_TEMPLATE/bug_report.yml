@@ -1,0 +1,42 @@
+name: Bug 反馈
+description: 描述你在安装或使用中遇到的问题，偶尔出现的问题也欢迎反馈。
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先[搜索已有 Issue](https://github.com/catch-admin/go/issues?q=is%3Aissue)。
+        如果问题涉及越权访问、敏感数据泄露等安全风险，请按[安全政策](https://github.com/catch-admin/go/blob/main/SECURITY.md)私下报告。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 你做了什么，遇到了什么问题？只填这一项就可以提交。
+      placeholder: 在文件管理中切换目录后，列表仍显示上一个目录的文件，刷新页面后才恢复正常。
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: CatchAdmin 版本（选填）
+      description: 直接填写版本号或提交号，不清楚可以留空。
+      placeholder: v0.1.0
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 补充信息（选填）
+      description: 可以写复现步骤、预期结果或运行环境，知道多少写多少。
+      placeholder: |
+        1. 新建目录 A 和空目录 B。
+        2. 在目录 A 上传一个文件。
+        3. 切换到目录 B。
+
+  - type: textarea
+    id: attachments
+    attributes:
+      label: 日志或截图（选填）
+      description: 只粘贴相关片段。请移除密码、令牌、Cookie、数据库连接串和个人信息，勿上传 .env 文件。
