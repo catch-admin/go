@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"go.laravel.com/model"
 
@@ -25,6 +26,23 @@ func (disks DiskCache) ByCode(ctx context.Context, code string) (*systemfiles.Di
 		disks[code] = disk
 	}
 	return disk, err
+}
+
+var purgeSlots = make(chan struct{}, 4)
+
+// BackgroundPurge limits immediate cleanup. The scheduled task retries skipped rows.
+func BackgroundPurge(rows []models.File) func(context.Context) error {
+	return func(ctx context.Context) error {
+		select {
+		case purgeSlots <- struct{}{}:
+			defer func() { <-purgeSlots }()
+		default:
+			return nil
+		}
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		defer cancel()
+		return Purge(ctx, rows)
+	}
 }
 
 // Purge runs after logical deletion. Keep failed rows for the scheduled retry.

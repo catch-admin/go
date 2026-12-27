@@ -244,7 +244,7 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
   }
 
   // 获取数据的核心方法
-  const fetchData = async (
+  const requestPage = async (
     params?: Partial<TParams>,
     useCache = enableCache
   ): Promise<Api.Common.Page<TRecord> | void> => {
@@ -348,10 +348,10 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
   }
 
   // 获取数据 (保持当前页)
-  const getData = (params?: Partial<TParams>) => fetchData(params)
+  const loadCurrentPage = (params?: Partial<TParams>) => requestPage(params)
 
   // 分页获取数据 (重置到第一页) - 专门用于搜索场景
-  const getDataByPage = async (
+  const loadFirstPage = async (
     params?: Partial<TParams>
   ): Promise<Api.Common.Page<TRecord> | void> => {
     pagination.current = 1
@@ -360,16 +360,16 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
     // 搜索时清空当前搜索条件的缓存，确保获取最新数据
     clearCache(CacheInvalidationStrategy.CLEAR_CURRENT, '搜索数据')
 
-    return fetchData(params, false)
+    return requestPage(params, false)
   }
 
   // 智能防抖搜索函数
-  const debouncedGetDataByPage = createSmartDebounce(getDataByPage, debounceTime)
+  const debouncedLoadFirstPage = createSmartDebounce(loadFirstPage, debounceTime)
 
   // 重置搜索参数
   const resetSearchParams = async (): Promise<void> => {
     // 取消防抖的搜索
-    debouncedGetDataByPage.cancel()
+    debouncedLoadFirstPage.cancel()
 
     replaceSearchParams(apiParams)
 
@@ -380,7 +380,7 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
     clearCache(CacheInvalidationStrategy.CLEAR_ALL, '重置搜索')
 
     // 重新获取数据
-    await getData()
+    await loadCurrentPage()
 
     // 执行重置回调
     if (resetFormCallback) {
@@ -399,9 +399,9 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
   }
 
   const search = (params?: Partial<TParams>) => {
-    debouncedGetDataByPage.cancel()
+    debouncedLoadFirstPage.cancel()
     replaceSearchParams(params)
-    return getDataByPage()
+    return loadFirstPage()
   }
 
   // 防重复调用的标志
@@ -411,7 +411,7 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
   const handleSizeChange = async (newSize: number): Promise<void> => {
     if (newSize <= 0) return
 
-    debouncedGetDataByPage.cancel()
+    debouncedLoadFirstPage.cancel()
 
     pagination.size = newSize
     pagination.current = 1
@@ -420,7 +420,7 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
 
     clearCache(CacheInvalidationStrategy.CLEAR_CURRENT, '分页大小变化')
 
-    await getData()
+    await loadCurrentPage()
   }
 
   // 处理当前页变化
@@ -444,7 +444,7 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
       pagination.current = newCurrent
       searchParams.current = newCurrent
 
-      await getData()
+      await loadCurrentPage()
     } finally {
       isCurrentChanging = false
     }
@@ -454,17 +454,16 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
 
   // 新增后刷新：回到第一页并清空分页缓存（适用于新增数据后）
   const refreshCreate = async (): Promise<void> => {
-    debouncedGetDataByPage.cancel()
+    debouncedLoadFirstPage.cancel()
     pagination.current = 1
     searchParams.current = 1
     clearCache(CacheInvalidationStrategy.CLEAR_PAGINATION, '新增数据')
-    await getData()
+    await loadCurrentPage()
   }
 
-  // 更新后刷新：保持当前页，仅清空当前搜索缓存（适用于更新数据后）
-  const refreshUpdate = async (): Promise<void> => {
-    clearCache(CacheInvalidationStrategy.CLEAR_CURRENT, '编辑数据')
-    await getData()
+  const refreshCurrentPage = async (reason: string): Promise<void> => {
+    clearCache(CacheInvalidationStrategy.CLEAR_CURRENT, reason)
+    await loadCurrentPage()
   }
 
   // 删除后刷新：智能处理页码，避免空页面（适用于删除数据后）
@@ -473,27 +472,21 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
 
     // 清除缓存并获取最新数据
     clearCache(CacheInvalidationStrategy.CLEAR_CURRENT, '删除数据')
-    const response = await getData()
+    const response = await loadCurrentPage()
 
     // 如果当前页为空且不是第一页，回到上一页
     if (response && data.value.length === 0 && current > 1) {
       pagination.current = current - 1
       searchParams.current = current - 1
-      await getData()
+      await loadCurrentPage()
     }
   }
 
   // 全量刷新：清空所有缓存，重新获取数据（适用于手动刷新按钮）
   const refreshData = async (): Promise<void> => {
-    debouncedGetDataByPage.cancel()
+    debouncedLoadFirstPage.cancel()
     clearCache(CacheInvalidationStrategy.CLEAR_ALL, '手动刷新')
-    await getData()
-  }
-
-  // 轻量刷新：仅清空当前搜索条件的缓存，保持分页状态（适用于定时刷新）
-  const refreshSoft = async (): Promise<void> => {
-    clearCache(CacheInvalidationStrategy.CLEAR_CURRENT, '软刷新')
-    await getData()
+    await loadCurrentPage()
   }
 
   // 取消当前请求
@@ -503,7 +496,7 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
       abortController = null
       loadingState.value = 'idle'
     }
-    debouncedGetDataByPage.cancel()
+    debouncedLoadFirstPage.cancel()
   }
 
   // 清空数据
@@ -540,7 +533,7 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
   // 挂载时自动加载数据
   if (immediate) {
     onMounted(async () => {
-      await getData()
+      await loadCurrentPage()
     })
   }
 
@@ -606,13 +599,12 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
     /** 重置搜索参数 */
     resetSearchParams,
 
-    // 数据操作 - 更明确的操作意图
-    /** 加载数据 */
-    fetchData: getData,
-    /** 获取数据 */
-    getData: getDataByPage,
-    /** 获取数据（防抖） */
-    getDataDebounced: debouncedGetDataByPage,
+    /** 保持当前页加载数据 */
+    fetchData: loadCurrentPage,
+    /** 从第一页重新查询 */
+    getData: loadFirstPage,
+    /** 从第一页重新查询（防抖） */
+    getDataDebounced: debouncedLoadFirstPage,
     /** 清空数据 */
     clearData,
 
@@ -620,11 +612,11 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
     /** 全量刷新：清空所有缓存，重新获取数据（适用于手动刷新按钮） */
     refreshData,
     /** 轻量刷新：仅清空当前搜索条件的缓存，保持分页状态（适用于定时刷新） */
-    refreshSoft,
+    refreshSoft: () => refreshCurrentPage('软刷新'),
     /** 新增后刷新：回到第一页并清空分页缓存（适用于新增数据后） */
     refreshCreate,
     /** 更新后刷新：保持当前页，仅清空当前搜索缓存（适用于更新数据后） */
-    refreshUpdate,
+    refreshUpdate: () => refreshCurrentPage('编辑数据'),
     /** 删除后刷新：智能处理页码，避免空页面（适用于删除数据后） */
     refreshRemove,
 

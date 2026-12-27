@@ -112,9 +112,14 @@
   import { ArrowUpBold, ArrowDownBold } from '@element-plus/icons-vue'
   import { useWindowSize } from '@vueuse/core'
   import { useI18n } from 'vue-i18n'
-  import { toRaw, computed, ref, toRefs, useTemplateRef } from 'vue'
+  import { computed, ref, toRefs, useTemplateRef } from 'vue'
   import type { FormInstance } from 'element-plus'
   import { fieldControls, type FieldItem } from '../controls'
+  import {
+    createFormReset,
+    sanitizeFormOutput,
+    type SanitizeOutputOptions
+  } from '@/utils/form/output'
   import { calculateResponsiveSpan, type ResponsiveBreakpoint } from '@/utils/form/responsive'
 
   defineOptions({ name: 'AdminSearchBar' })
@@ -159,21 +164,6 @@
     sanitizeOutput?: Partial<SanitizeOutputOptions>
   }
 
-  interface SanitizeOutputOptions {
-    /** 移除空字符串 */
-    removeEmptyString: boolean
-    /** 移除空数组 */
-    removeEmptyArray: boolean
-    /** 移除清洗后为空的对象 */
-    removeEmptyObject: boolean
-    /** 移除空富文本占位内容，如 <p><br></p> */
-    removeEmptyRichText: boolean
-    /** 保留数字 0 这类有效筛选值 */
-    keepZero: boolean
-    /** 保留 false 这类有效筛选值 */
-    keepFalse: boolean
-  }
-
   const props = withDefaults(defineProps<SearchBarProps>(), {
     items: () => [],
     span: 6,
@@ -199,48 +189,13 @@
   const emit = defineEmits<SearchBarEmits>()
 
   const modelValue = defineModel<Record<string, any>>({ default: {} })
-  const initialModelValue = ref<Record<string, any>>({})
-
-  // 保存组件初始化时的表单快照，用于 reset 时恢复默认筛选条件。
-  const cloneModelValue = (value: Record<string, any> | undefined) => {
-    if (!value) return {}
-
-    const deepClone = (source: unknown): unknown => {
-      if (Array.isArray(source)) {
-        return source.map((item) => deepClone(item))
-      }
-
-      if (source && typeof source === 'object') {
-        const rawSource = toRaw(source)
-        return Object.keys(rawSource).reduce<Record<string, unknown>>((accumulator, key) => {
-          accumulator[key] = deepClone((rawSource as Record<string, unknown>)[key])
-          return accumulator
-        }, {})
-      }
-
-      return source
-    }
-
-    return deepClone(toRaw(value)) as Record<string, any>
-  }
-
-  initialModelValue.value = cloneModelValue(modelValue.value)
+  const resetModel = createFormReset(modelValue.value)
+  const getOutput = () => sanitizeFormOutput(modelValue.value, props.sanitizeOutput)
 
   /**
    * 是否展开状态
    */
   const isExpanded = ref(props.defaultExpanded)
-
-  // 搜索参数默认更激进地去掉空值，减少无效 query 参数。
-  const sanitizeOutputOptions = computed<SanitizeOutputOptions>(() => ({
-    removeEmptyString: true,
-    removeEmptyArray: true,
-    removeEmptyObject: true,
-    removeEmptyRichText: true,
-    keepZero: true,
-    keepFalse: true,
-    ...props.sanitizeOutput
-  }))
 
   // 获取插槽
   const getSlots = (item: SearchFormItem) => {
@@ -278,74 +233,6 @@
     }
 
     modelValue.value[key] = normalizedValue
-  }
-
-  const isRichTextEmpty = (value: string) => {
-    if (/<(img|video|audio|iframe|embed|object)\b/i.test(value)) {
-      return false
-    }
-
-    // 去掉编辑器常见占位标签后再判断是否还有实际内容。
-    return (
-      value
-        .replace(/&nbsp;/gi, '')
-        .replace(/<br\s*\/?>/gi, '')
-        .replace(/<[^>]*>/g, '')
-        .trim() === ''
-    )
-  }
-
-  // 搜索时按配置清洗空值，但保留 0 和 false 这类有效筛选条件。
-  const sanitizeOutputValue = (value: unknown): unknown => {
-    const options = sanitizeOutputOptions.value
-
-    if (Array.isArray(value)) {
-      const sanitizedArray = value
-        .map((item) => sanitizeOutputValue(item))
-        .filter((item) => item !== undefined)
-      return sanitizedArray.length === 0 && options.removeEmptyArray ? undefined : sanitizedArray
-    }
-
-    if (value && typeof value === 'object') {
-      const rawValue = toRaw(value)
-      const sanitizedObject = Object.entries(rawValue).reduce<Record<string, unknown>>(
-        (accumulator, [key, item]) => {
-          const sanitizedItem = sanitizeOutputValue(item)
-          if (sanitizedItem !== undefined) {
-            accumulator[key] = sanitizedItem
-          }
-          return accumulator
-        },
-        {}
-      )
-      return Object.keys(sanitizedObject).length === 0 && options.removeEmptyObject
-        ? undefined
-        : sanitizedObject
-    }
-
-    if (typeof value === 'string') {
-      if (options.removeEmptyString && value.trim() === '') {
-        return undefined
-      }
-      if (options.removeEmptyRichText && isRichTextEmpty(value)) {
-        return undefined
-      }
-      return value
-    }
-
-    if (value === 0) {
-      return options.keepZero ? value : undefined
-    }
-
-    if (value === false) {
-      return options.keepFalse ? value : undefined
-    }
-
-    return value ?? undefined
-  }
-
-  const getSanitizedOutput = () => {
-    return (sanitizeOutputValue(cloneModelValue(modelValue.value)) || {}) as Record<string, any>
   }
 
   /**
@@ -400,16 +287,8 @@
    * 处理重置事件
    */
   const handleReset = () => {
-    // 重置表单字段（UI 层）
     formInstance.value?.resetFields()
-
-    // 恢复初始表单值，保留默认搜索条件而不是简单清空。
-    Object.keys(modelValue.value).forEach((key) => {
-      delete modelValue.value[key]
-    })
-    Object.assign(modelValue.value, cloneModelValue(initialModelValue.value))
-
-    // 触发 reset 事件
+    resetModel(modelValue.value)
     emit('reset')
   }
 
@@ -418,7 +297,7 @@
    */
   const handleSearch = () => {
     // 对外只抛出清洗后的查询参数，避免接口收到空数组/空字符串。
-    emit('search', getSanitizedOutput())
+    emit('search', getOutput())
   }
 
   const handleEnter = (item: SearchFormItem, event: KeyboardEvent) => {
@@ -439,7 +318,7 @@
     validate: (...args: any[]) => formInstance.value?.validate(...args),
     reset: handleReset,
     // 允许外部在手动组装请求前直接读取清洗后的参数。
-    getOutput: getSanitizedOutput
+    getOutput
   })
 
   // 解构 props 以便在模板中直接使用

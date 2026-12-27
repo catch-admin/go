@@ -39,6 +39,18 @@ function page(id) {
   return { data: [{ id }], current: 1, size: 20, total: 1 }
 }
 
+test('table loads and refreshes the current page until getData starts from the first page', async () => {
+  const { list, requests } = await tableFixture()
+  const pages = { fetchData: 3, refreshUpdate: 3, refreshSoft: 3, getData: 1 }
+  for (const [method, current] of Object.entries(pages)) {
+    const pending = list[method]()
+    const request = requests.at(-1)
+    assert.deepEqual(request.params, { current, size: 20 })
+    request.resolve({ ...page(1), current, total: 65 })
+    await pending
+  }
+})
+
 test('table bindings follow visible columns, pagination, loading and retry state', async () => {
   const { list, requests } = await fixture((apiFn) =>
     useTable({

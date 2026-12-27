@@ -4,10 +4,41 @@ import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import ElementPlus, { ID_INJECTION_KEY, ZINDEX_INJECTION_KEY } from 'element-plus'
 import { createServer } from 'vite'
-import { createSSRApp, h } from 'vue'
+import { createSSRApp, h, reactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { renderToString } from 'vue/server-renderer'
 import zh from '../src/locales/langs/zh.json' with { type: 'json' }
+import { createFormReset, sanitizeFormOutput } from '../src/utils/form/output.ts'
+
+test('form output drops empty fields recursively and honors custom rules', () => {
+  const model = reactive({
+    'meta.title': ' ',
+    meta: { count: 0, visible: false },
+    items: [null, {}, ['<p>&nbsp;<br></p>'], '<img src="image">']
+  })
+  assert.deepEqual(sanitizeFormOutput(model), {
+    meta: { count: 0, visible: false },
+    items: ['<img src="image">']
+  })
+  assert.deepEqual(
+    sanitizeFormOutput(model, { keepZero: false, keepFalse: false, removeEmptyArray: false }),
+    {
+      items: [[], '<img src="image">']
+    }
+  )
+  assert.equal(model.items.length, 4)
+})
+
+test('form reset restores independent defaults into the current model', () => {
+  const initial = reactive({ rows: [{ id: 1 }], title: '' })
+  const reset = createFormReset(initial)
+  initial.rows[0].id = 2
+  const current = reactive({ extra: true })
+  reset(current)
+  current.rows[0].id = 3
+  reset(current)
+  assert.deepEqual(current, { rows: [{ id: 1 }], title: '' })
+})
 
 const vite = await createServer({
   configFile: false,

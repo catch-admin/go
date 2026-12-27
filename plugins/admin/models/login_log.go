@@ -26,6 +26,10 @@ type LoginLog struct {
 
 func (*LoginLog) TableName() string { return "admin_login_logs" }
 
+func VisibleLoginLogs(actor Admin) *model.Builder[LoginLog] {
+	return model.Query[LoginLog]().WhereEqIf(!actor.IsSuperAdmin, "admin_id", actor.ID)
+}
+
 // LoginLogsInRange selects logins in [from, to).
 func LoginLogsInRange(from, to time.Time) *model.Builder[LoginLog] {
 	return model.Query[LoginLog]().WhereGe("login_at", from).WhereLt("login_at", to)

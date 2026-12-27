@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 
 	"plugins/admin/enums"
 	admin "plugins/admin/models"
@@ -29,7 +28,7 @@ type LoginDay struct {
 func LoginTrend(ctx context.Context, actor admin.Admin, now time.Time) ([]LoginDay, []admin.LoginLog, error) {
 	ctx = db.Writer(ctx)
 	start := loginTrendStart(ctx, now)
-	logs := model.Query[admin.LoginLog]().WhereEqIf(!actor.IsSuperAdmin, "admin_id", actor.ID)
+	logs := admin.VisibleLoginLogs(actor)
 
 	// Explicit UTC boundaries keep MySQL and PostgreSQL independent of their session time zones.
 	days := make([]LoginDay, loginTrendDays)

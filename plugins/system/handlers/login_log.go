@@ -3,7 +3,6 @@ package handlers
 import (
 	"go.catchadmin.com/catchadmin/api"
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"plugins/admin/handlers/requests"
@@ -17,10 +16,6 @@ func (LoginLog) Index(r *web.Request) *web.Response {
 	if err != nil {
 		return api.Fail(err)
 	}
-	admin := models.CurrentAdmin(r)
-	q := model.Query[models.LoginLog]().
-		WhereEqIf(!admin.IsSuperAdmin, "admin_id", admin.ID).
-		Scope(f.Apply).
-		OrderByDesc("id")
+	q := models.VisibleLoginLogs(*models.CurrentAdmin(r)).Scope(f.Apply).OrderByDesc("id")
 	return api.Page(q.Paginate(db.Writer(r), f.Page()))
 }

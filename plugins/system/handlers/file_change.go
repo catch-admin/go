@@ -4,7 +4,6 @@ import (
 	"context"
 	"path"
 	"strings"
-	"time"
 
 	"go.catchadmin.com/catchadmin/api"
 	"go.laravel.com/date"
@@ -37,12 +36,8 @@ func (File) Update(r *web.Request) *web.Response {
 	if path.Ext(form.DisplayName) != ext || strings.Trim(strings.TrimSuffix(form.DisplayName, ext), " .") == "" {
 		return api.Fail(systemerr.FileInvalidName)
 	}
-	changed, err := q.WhereEq("id", file.ID).Update(r, db.Values{"display_name": form.DisplayName})
-	if err != nil {
+	if err := updateFiles(r, q.WhereEq("id", file.ID), 1, db.Values{"display_name": form.DisplayName}); err != nil {
 		return api.Fail(err)
-	}
-	if changed == 0 {
-		return api.Fail(systemerr.FileNotFound)
 	}
 	return api.OK(nil)
 }
@@ -59,7 +54,14 @@ func (FileMove) Store(r *web.Request) *web.Response {
 	if err != nil {
 		return api.Fail(err)
 	}
-	return changeFiles(r, form.IDs, &form.FolderID)
+	return changeFiles(r, form.IDs, func(tx context.Context, batch *model.Builder[models.File]) error {
+		if form.FolderID != 0 {
+			if _, err := model.Find[models.FileFolder](tx, form.FolderID); err != nil {
+				return err
+			}
+		}
+		return updateFiles(tx, batch, len(form.IDs), db.Values{"folder_id": form.FolderID})
+	})
 }
 
 func (FileDeletion) Store(r *web.Request) *web.Response {
@@ -67,61 +69,40 @@ func (FileDeletion) Store(r *web.Request) *web.Response {
 	if err != nil {
 		return api.Fail(err)
 	}
-	return changeFiles(r, form.IDs, nil)
+	return changeFiles(r, form.IDs, func(tx context.Context, batch *model.Builder[models.File]) error {
+		rows, err := batch.Select("id", "disk", "object_key").Get[models.File](tx)
+		if err != nil {
+			return err
+		}
+		if len(rows) != len(form.IDs) {
+			return systemerr.FileNotFound
+		}
+		if err := updateFiles(tx, batch, len(form.IDs), db.Values{"deleted_at": date.Now(tx).UTC()}); err != nil {
+			return err
+		}
+		r.WithContext(tx).Background(files.BackgroundPurge(rows))
+		return nil
+	})
 }
 
-var purgeSlots = make(chan struct{}, 4)
-
-// A nil folderID deletes the files. Zero moves them to the root folder.
-func changeFiles(r *web.Request, ids []int64, folderID *int64) *web.Response {
+func changeFiles(r *web.Request, ids []int64, change func(context.Context, *model.Builder[models.File]) error) *web.Response {
 	q, err := visibleFiles(r, false)
 	if err != nil {
 		return api.Fail(err)
 	}
 	err = db.Transaction(r, func(tx context.Context) error {
-		if folderID != nil && *folderID != 0 {
-			if _, err := model.Find[models.FileFolder](tx, *folderID); err != nil {
-				return err
-			}
-		}
-		batch := q.WhereIn("id", ids)
-		update := func(values db.Values) error {
-			n, err := batch.Update(tx, values)
-			if err == nil && n != int64(len(ids)) {
-				return systemerr.FileNotFound
-			}
-			return err
-		}
-		if folderID != nil {
-			return update(db.Values{"folder_id": *folderID})
-		}
-
-		rows, err := batch.Select("id", "disk", "object_key").Get[models.File](tx)
-		if err != nil {
-			return err
-		}
-		if len(rows) != len(ids) {
-			return systemerr.FileNotFound
-		}
-		if err := update(db.Values{"deleted_at": date.Now(tx).UTC()}); err != nil {
-			return err
-		}
-		r.WithContext(tx).Background(func(ctx context.Context) error {
-			select {
-			case purgeSlots <- struct{}{}:
-				defer func() { <-purgeSlots }()
-			default:
-				// system.files.prune picks up the marked rows on its next run.
-				return nil
-			}
-			ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-			defer cancel()
-			return files.Purge(ctx, rows)
-		})
-		return nil
+		return change(tx, q.WhereIn("id", ids))
 	})
 	if err != nil {
 		return api.Fail(err)
 	}
 	return api.OK(FileChangeResult{Count: len(ids)})
+}
+
+func updateFiles(ctx context.Context, q *model.Builder[models.File], count int, values db.Values) error {
+	n, err := q.Update(ctx, values)
+	if err == nil && n != int64(count) {
+		return systemerr.FileNotFound
+	}
+	return err
 }
