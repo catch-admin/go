@@ -77,6 +77,17 @@ CatchAdmin Go 是基于 **Laravel for Go 和 Vue 3** 的开源后台管理框架
 
 ## 快速开始
 
+### 用 Agent 安装（推荐）
+
+将下面的指令复制给能联网、能操作本机终端的 Codex、Claude Code 等编程助手。Agent 会先询问是否使用 Docker，再检查环境、补齐依赖并启动后台。
+
+```text
+请按以下指南安装并启动 CatchAdmin Go
+https://go.catchadmin.com/install.md
+```
+
+[查看安装指南](https://go.catchadmin.com/install/) · [Markdown 原文](https://go.catchadmin.com/install.md)
+
 ### 环境准备
 
 - Go 1.27+
