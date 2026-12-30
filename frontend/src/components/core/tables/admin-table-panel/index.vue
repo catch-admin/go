@@ -1,7 +1,8 @@
 <script setup lang="ts">
   import { ElAlert, ElButton, ElCard, type TableProps } from 'element-plus'
-  import { computed, mergeProps } from 'vue'
+  import { computed, mergeProps, onActivated, onDeactivated, useAttrs } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { useTableRefresh } from '@/hooks/core/useTable'
   import { useTreeExpansion } from '@/hooks/core/useTreeExpansion'
   import { useAction } from '@/hooks/core/useAction'
   import ExcelImport from '../../forms/excel-import/index.vue'
@@ -36,6 +37,19 @@
     toolbar?(): unknown
     [name: string]: ((scope: ColumnScope) => unknown) | undefined
   }>()
+
+  // 分页表格由 useTable 刷新，非分页表格沿用工具栏的刷新事件。
+  const attrs = useAttrs()
+  let active = true
+  onActivated(() => {
+    active = true
+  })
+  onDeactivated(() => {
+    active = false
+  })
+  useTableRefresh().on(() => {
+    if (active && !attrs.pagination) emit('refresh')
+  })
 
   const { t } = useI18n()
   const { hasAction } = useAction()

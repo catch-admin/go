@@ -27,6 +27,8 @@
 
 系统接口沿用后台前缀与认证中间件。新业务插件使用 System 提供的权限或字典时，在清单中声明对 `system` 的直接依赖。
 
+`GET /admin/plugins` 的 `dependencies` 是插件 ID 数组。列表和详情按数组顺序展示依赖，反向依赖也按此数组判断。详情页从 `dependency_details.plugins` 按 ID 读取版本约束，缺少约束时只显示 ID。`backend` 和 `frontend` 有数据时分别展示 Go 模块和 npm 包，两者不参与启停。
+
 ## 定时任务
 
 ### 后台计划

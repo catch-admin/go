@@ -34,7 +34,12 @@ start_web() {
         )
     fi
     command -v pnpm >/dev/null || npm install -g --prefix /pnpm pnpm@12.26.0
-    sha256sum package.json pnpm-lock.yaml pnpm-workspace.yaml > /tmp/deps
+    {
+        sha256sum package.json pnpm-lock.yaml pnpm-workspace.yaml
+        for file in ../plugins/*/web/package.json; do
+            if [ -f "$file" ]; then sha256sum "$file"; fi
+        done
+    } > /tmp/deps
     if [ ! -x node_modules/.bin/vite ] || ! cmp -s /tmp/deps node_modules/.dev-deps; then
         pnpm install --frozen-lockfile --prefer-offline --store-dir /pnpm/store
         cp /tmp/deps node_modules/.dev-deps

@@ -157,7 +157,7 @@ export type PermissionOperationLogsIndexResponse = { code: 200, current: number,
 export type PermissionLoginLogsIndexQuery = { account?: string, current?: number, ip?: string, size?: number, status?: number }
 export type PermissionLoginLogsIndexResponse = { code: 200, current: number, data: Array<{ account: string, admin_id: number | null, browser: string | null, id: number, ip: string, location: string | null, login_at: string, message: string | null, platform: string | null, status: number }>, msg: string, size: number, total: number }
 
-export type PermissionPluginsIndexResponse = { code: 200, data: Array<{ core: string, dependencies: Array<string>, description: string, enabled: boolean, id: string, menus: Array<CorePluginMenu>, permanent: boolean, permissions: Array<string>, restriction?: { code: string, plugins?: Array<string> } | null, setup: boolean, title: string, version: string }>, msg: string }
+export type PermissionPluginsIndexResponse = { code: 200, data: Array<{ core: string, dependencies: Array<string>, dependency_details?: { backend?: Record<string, string>, frontend?: Record<string, string>, plugins?: Record<string, string> }, description: string, enabled: boolean, id: string, menus: Array<CorePluginMenu>, permanent: boolean, permissions: Array<string>, restriction?: { code: string, plugins?: Array<string> } | null, setup: boolean, title: string, version: string }>, msg: string }
 
 export type PermissionPluginsEnableResponse = { code: 200, data: null, msg: string }
 

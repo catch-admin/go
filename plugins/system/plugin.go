@@ -86,7 +86,7 @@ func Entry() plugin.Entry {
 		Actions: []plugin.MenuAction{{Title: "查看列表", Permission: "permission.login-logs.index"}},
 	}}
 	manifest := plugin.Manifest{
-		ID: "system", Version: "1.0.0", Core: "^0.1.0",
+		ID: "system", Version: "1.0.0",
 		Title:       "系统管理",
 		Description: "提供系统配置、插件管理、数据字典、定时任务、文件中心、日志、通知和 Excel 任务管理。",
 		Requires:    map[string]string{"admin": "^1.0.0"},

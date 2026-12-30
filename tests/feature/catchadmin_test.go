@@ -27,7 +27,8 @@ func TestCatchAdminRegistersManagementCommands(t *testing.T) {
 
 func TestBuiltinPluginLayout(t *testing.T) {
 	client := tests.New(t)
-	for _, id := range []string{"admin", "system"} {
+	for _, id := range []string{"admin", "system", "monitor"} {
+		client.Command("catch:check --plugin=" + id + " --json").AssertSuccessful()
 		client.Command("catch:inspect --plugin=" + id + " --json").AssertSuccessful().
 			AssertOutputContains(`"entry":"plugins/` + id + `/plugin.go"`).AssertOutputMissing("unknown_operation")
 		path := filepath.Join(config.Root(), "plugins", id, "operations.go")

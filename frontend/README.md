@@ -37,13 +37,13 @@ pnpm dev
 
 ### 手动安装插件依赖
 
-前端宿主 `frontend/` 通过 [pnpm 工作区](pnpm-workspace.yaml) 管理各插件的 `web/package.json`。手动接入带有前端依赖的插件时，在 **`frontend/` 目录**执行以下命令，将 `announcement` 换成插件 ID。
+插件作者在 `plugins/<id>/web/package.json` 中声明 npm 包及版本，随插件提交这份文件。[pnpm 工作区](pnpm-workspace.yaml)会读取这些清单。手动接入带有前端依赖的插件时，在 **`frontend/` 目录**执行以下命令，将 `announcement` 换成插件 ID。
 
 ```sh
 pnpm --filter ../plugins/announcement/web --fail-if-no-match install --no-frozen-lockfile --ignore-scripts
 ```
 
-该命令更新当前目录的 `pnpm-lock.yaml`。业务项目应保存这份锁文件，后续部署可继续使用 `pnpm install --frozen-lockfile`。
+安装命令会更新当前目录的 `pnpm-lock.yaml`。业务项目应保存这份锁文件，后续部署时执行 `pnpm install --frozen-lockfile`。
 
 ### 环境变量
 

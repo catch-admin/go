@@ -3,9 +3,12 @@ package system_test
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"go.catchadmin.com/catchadmin/plugin"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/webtest"
 
@@ -14,12 +17,25 @@ import (
 )
 
 func TestPluginViews(t *testing.T) {
-	_, manager := plugintest.Manager(t, plugin.Entry{Manifest: plugin.Manifest{
-		ID: "reports", Version: "1.0.0", Requires: map[string]string{"admin": "*"},
+	client, manager := plugintest.Manager(t, plugin.Entry{Manifest: plugin.Manifest{
+		ID: "reports", Version: "1.0.0", Core: "^0.1.0", Requires: map[string]string{"admin": "*"},
 	}})
+	root := t.TempDir()
+	config.From(client.Context()).App.BasePath = root
+	web := filepath.Join(root, "plugins", "reports", "web")
+	if err := os.MkdirAll(web, 0755); err != nil {
+		t.Fatal(err)
+	}
+	const pkg = `{"dependencies":{"charts":"^3.2.1","tools":"file:../tools","git":"https://example.org/repo.git"},
+		"devDependencies":{"vite":"8.0.0"},"scripts":{"build":"vite"}}`
+	if err := os.WriteFile(filepath.Join(web, "package.json"), []byte(pkg), 0644); err != nil {
+		t.Fatal(err)
+	}
 	manager.GetJSON("/admin/plugins").AssertOK().AssertJSONCount("data", 3).
 		AssertJSONPath("data.0.id", "admin").
+		AssertJSONPath("data.0.core", "").
 		AssertJSONPath("data.0.dependencies", []string{}).
+		AssertJSONMissingPath("data.0.dependency_details").
 		AssertJSONCount("data.0.menus", 1).
 		AssertJSONPath("data.0.menus.0.name", "Access").
 		AssertJSONCount("data.0.menus.0.children", 5).
@@ -31,6 +47,8 @@ func TestPluginViews(t *testing.T) {
 		AssertJSONPath("data.2.enabled", true).
 		AssertJSONPath("data.2.permanent", true).
 		AssertJSONPath("data.2.dependencies", []string{"admin"}).
+		AssertJSONPath("data.2.dependency_details.plugins.admin", "^1.0.0").
+		AssertJSONMissingPath("data.2.dependency_details.frontend").
 		AssertJSONPath("data.2.menus.0.name", "System").
 		AssertJSONCount("data.2.menus.0.children", 7).
 		AssertJSONPath("data.2.menus.0.children.0.component", "/plugins/system/setting").
@@ -46,8 +64,12 @@ func TestPluginViews(t *testing.T) {
 		AssertJSONPath("data.0.setup", false).
 		AssertJSONPath("data.0.permanent", true).
 		AssertJSONPath("data.1.id", "reports").
+		AssertJSONPath("data.1.core", "^0.1.0").
 		AssertJSONPath("data.1.enabled", false).
-		AssertJSONPath("data.1.dependencies", []string{"admin"})
+		AssertJSONPath("data.1.dependencies", []string{"admin"}).
+		AssertJSONPath("data.1.dependency_details.plugins.admin", "*").
+		AssertJSONPath("data.1.dependency_details.frontend", map[string]string{"charts": "^3.2.1"}).
+		AssertJSONMissingPath("data.1.dependency_details.backend")
 }
 
 func TestPluginChangesRespectDependencies(t *testing.T) {
@@ -142,22 +164,28 @@ func TestPluginChangesRequireCLISetupAndProtectPermanentPlugins(t *testing.T) {
 		AssertNotFound().AssertJSONPath("msg", "unknown plugin")
 }
 
-func assertPluginRestriction(t *testing.T, response *webtest.Response, id string, want map[string]any) {
+func pluginPath(t *testing.T, response *webtest.Response, id string) string {
 	t.Helper()
 	rows := response.AssertOK().JSON[struct {
-		Data []map[string]any `json:"data"`
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
 	}]().Data
 	for i, row := range rows {
-		if row["id"] != id {
-			continue
+		if row.ID == id {
+			return fmt.Sprintf("data.%d", i)
 		}
-		path := fmt.Sprintf("data.%d.restriction", i)
-		if want == nil {
-			response.AssertJSONMissingPath(path)
-		} else {
-			response.AssertJSONPath(path, want)
-		}
-		return
 	}
 	t.Fatalf("plugin %q missing from the list", id)
+	return ""
+}
+
+func assertPluginRestriction(t *testing.T, response *webtest.Response, id string, want map[string]any) {
+	t.Helper()
+	path := pluginPath(t, response, id) + ".restriction"
+	if want == nil {
+		response.AssertJSONMissingPath(path)
+	} else {
+		response.AssertJSONPath(path, want)
+	}
 }

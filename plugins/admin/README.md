@@ -256,7 +256,7 @@ var listeners = []plugin.Listener{
 | `/admin/roles` | GET 返回角色树，同级按 ID 排序，子角色放在 `children`。POST 创建角色，PUT 或 DELETE `/admin/roles/{id}` 编辑或删除角色。新角色记录 `created_at` 和 `updated_at` |
 | `GET /admin/roles/{id}` | 需要 `permission.roles.show`。读取角色详情、已授权节点 `permission_ids` 和自定义部门 `department_ids` |
 | `PUT /admin/roles/{id}/data-range` | 需要 `permission.roles.data-range`。提交 `data_range`，自定义范围还要提交 `department_ids`。仅更新数据范围和部门关联 |
-| `GET /admin/plugins` | 获取所有已注册插件的标识、标题（`title`）、描述（`description`）、版本、依赖关系、运行状态、菜单和操作权限。未填写的标题或描述返回空字符串 |
+| `GET /admin/plugins` | 获取所有已注册插件的标识、标题（`title`）、描述（`description`）、版本、依赖关系、运行状态、菜单和操作权限。未填写的标题或描述返回空字符串。`dependencies` 保持插件 ID 数组，可选的 `dependency_details` 按 `plugins`、`backend`、`frontend` 分组返回插件约束、Go 模块版本和 npm 包版本 |
 | `/admin/plugins/{id}/enabled` | PUT 启用，DELETE 停用。声明了 `BeforeEnable` 的插件无法通过 PUT 从停用状态切换为启用。安装流程可自动启用这类插件，手动启用或重新启用时使用 `go run . catch:plugin:enable <id> [setup]`。后台拒绝停用受保护插件和仍被依赖的插件 |
 
 部门的 `parent_id` 为 `0` 时表示顶级部门。同一上级下的部门名称须唯一。删除前须先移走下级部门，并解除管理员和角色关联。

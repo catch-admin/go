@@ -67,7 +67,7 @@ func Entry() plugin.Entry {
 	}
 	return plugin.Entry{
 		Manifest: plugin.Manifest{
-			ID: "monitor", Version: "1.0.0", Core: "^0.1.0",
+			ID: "monitor", Version: "1.0.0",
 			Title:       "系统监控",
 			Description: "集中查看在线用户、服务器资源、缓存、队列和安全审计事件。",
 			Settings:    []plugin.Setting{{Name: "monitor", Title: "监控配置", Component: "/plugins/monitor/setting", Sort: 60}},

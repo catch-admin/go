@@ -20,7 +20,7 @@ var locales embed.FS
 func Entry() plugin.Entry {
 	entry := plugin.Entry{
 		Manifest: plugin.Manifest{
-			ID: "admin", Version: "1.0.0", Core: "^0.1.0",
+			ID: "admin", Version: "1.0.0",
 			Title:       "权限管理",
 			Description: "提供管理员登录、账号、角色、菜单、部门和岗位管理。",
 			Menus: []plugin.Menu{{

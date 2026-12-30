@@ -1,5 +1,6 @@
 <script setup lang="ts">
-  import { formatMenuTitle } from '@/locales'
+  import { computed } from 'vue'
+  import { $t, formatMenuTitle } from '@/locales'
   import {
     ElAlert,
     ElDescriptions,
@@ -10,8 +11,23 @@
   } from 'element-plus'
   import type { PluginInfo } from '../../api'
 
-  defineProps<{ plugin: PluginInfo; dependents: string[]; restriction: string }>()
+  const props = defineProps<{ plugin: PluginInfo; dependents: string[]; restriction: string }>()
   const emit = defineEmits<{ close: [] }>()
+
+  const groups = computed(() => {
+    const { dependencies, dependency_details: details } = props.plugin
+    const modules = [
+      { label: $t('system.plugin.backend'), packages: Object.entries(details?.backend ?? {}) },
+      { label: $t('system.plugin.frontend'), packages: Object.entries(details?.frontend ?? {}) }
+    ]
+    return [
+      {
+        label: $t('system.plugin.dependencies'),
+        packages: dependencies.map((id) => [id, details?.plugins?.[id]] as const)
+      },
+      ...modules.filter((group) => group.packages.length)
+    ]
+  })
 </script>
 
 <template>
@@ -29,17 +45,18 @@
       <ElDescriptionsItem :label="$t('system.plugin.version')">{{
         plugin.version
       }}</ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('system.plugin.core')">{{
-        plugin.core || $t('system.plugin.any')
-      }}</ElDescriptionsItem>
       <ElDescriptionsItem :label="$t('system.plugin.status')">
         <ElTag :type="plugin.enabled ? 'success' : 'info'">{{
           plugin.enabled ? $t('system.ui.enabled') : $t('system.ui.disabled')
         }}</ElTag>
       </ElDescriptionsItem>
-      <ElDescriptionsItem :label="$t('system.plugin.dependencies')">{{
-        plugin.dependencies.join($t('system.ui.separator')) || $t('system.ui.none')
-      }}</ElDescriptionsItem>
+      <ElDescriptionsItem v-for="group in groups" :key="group.label" :label="group.label">
+        <span v-if="!group.packages.length">{{ $t('system.ui.none') }}</span>
+        <div v-for="[name, version] in group.packages" :key="name" class="dependency">
+          <code>{{ name }}</code>
+          <code v-if="version">{{ version }}</code>
+        </div>
+      </ElDescriptionsItem>
       <ElDescriptionsItem :label="$t('system.plugin.dependents')">{{
         dependents.join($t('system.ui.separator')) || $t('system.ui.none')
       }}</ElDescriptionsItem>
@@ -82,6 +99,18 @@
   .section-title {
     margin: 24px 0 10px;
     font-weight: 600;
+  }
+
+  .dependency {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+  }
+
+  .dependency + .dependency {
+    margin-top: 6px;
   }
 
   .menu-path {

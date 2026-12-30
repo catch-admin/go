@@ -104,9 +104,9 @@ func RowID(t *testing.T, client *laraveltest.Client, query *db.Query) int64 {
 	return id
 }
 
-func CommittedContext(t *testing.T) context.Context {
+func CommittedContext(t *testing.T, extra ...plugin.Entry) context.Context {
 	t.Helper()
-	client := New(t)
+	client := New(t, extra...)
 	// Independent transactions need committed fixtures in RefreshDatabase's isolated database.
 	conn, err := db.Open(db.Config{URL: config.From(client.Context()).Database.URL}, testapp.Drivers()...)
 	if err != nil {

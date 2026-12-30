@@ -68,7 +68,7 @@ services:
     volumes:
       - ./up.sh:/src/up.sh:ro
       - ./${UI_DIR:-frontend}:/src/ui
-      - ./plugins:/src/plugins:ro
+      - ./plugins:/src/plugins
       - modules:/src/ui/node_modules
       - pnpm:/pnpm
     healthcheck:

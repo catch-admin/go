@@ -72,7 +72,7 @@ Monitor 启用期间，[System 的 `system.logs.prune`](../system/commands/prune
 
 从已有项目移除 Monitor 时，在应用根目录操作。
 
-1. 检查其他插件的 `Manifest.Requires` 和自定义代码对 Monitor 的引用。处理依赖后，在原应用中停用 Monitor。
+1. 检查其他插件的 `Manifest.Requires`、`Manifest.Dependencies.Plugins` 和自定义代码对 Monitor 的引用。处理依赖后，在原应用中停用 Monitor。
 2. 从[插件清单](../plugins.go)移除 `"plugins/monitor"` 导入和 `monitor.Entry()`，将 `plugins/monitor/` 移出项目。移除源码会保留数据库中的历史数据。
 3. 运行 `go -C plugins build ./...` 检查剩余插件。用 `go build -o app .` 构建应用，用 `pnpm --dir frontend run build` 构建后台。部署新二进制和前端资源，重启使用旧代码的常驻进程。
 4. 重新登录后台，确认[工作台](../admin/README.md#工作台的可选组件)正常显示待办和消息，浏览器未请求监控接口（默认前缀 `/admin/monitor/`）。

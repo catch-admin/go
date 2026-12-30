@@ -71,7 +71,7 @@ CatchAdmin Go 是基于 **Laravel for Go 和 Vue 3** 的开源后台管理框架
 └─ frontend/         # Vue 后台布局、路由和公共组件
 ```
 
-业务页面放在[各插件](plugins/README.md)的 `web/pages/` 目录，公共布局和组件放在 [frontend/src/](frontend/README.md)。
+新插件在 [plugin.go](plugins/README.md) 中用 `Manifest` 声明基本信息、依赖和权限，用 `Plugin` 注册路由、迁移等能力。插件专用的 npm 依赖写入 `web/package.json` 并随插件提交。业务页面放在各插件的 `web/pages/` 目录，公共布局和组件放在 [frontend/src/](frontend/README.md)。
 
 <a id="catchadmin-后台管理"></a>
 
@@ -127,6 +127,8 @@ cd demo
 ```
 
 打开脚本最后打印的登录地址。当前源码的 Docker 脚本默认使用 `8008` 端口。
+
+插件入口和依赖示例见[插件开发约定](plugins/README.md)。Core v0.2.1 继续使用 `Manifest.Requires`，升级前先核对宿主和插件模块的 Core 版本。
 
 ## AI 辅助开发
 

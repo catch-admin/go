@@ -22,12 +22,14 @@ import {
   shallowRef,
   reactive,
   computed,
+  onActivated,
+  onDeactivated,
   onMounted,
   onUnmounted,
   nextTick,
   readonly
 } from 'vue'
-import { useWindowSize } from '@vueuse/core'
+import { useEventBus, useWindowSize } from '@vueuse/core'
 import { useTableColumns } from './useTableColumns'
 import type { ColumnOption, ExcelOptions } from '@/types/component'
 import { TableCache, CacheInvalidationStrategy } from '../../utils/table/tableCache'
@@ -37,6 +39,8 @@ import {
   createSmartDebounce,
   createErrorHandler
 } from '../../utils/table/tableUtils'
+
+export const useTableRefresh = () => useEventBus<void>('admin:refresh-tables')
 
 export interface UseTableConfig<TParams extends Api.Common.CommonSearchParams, TRecord> {
   // 核心配置
@@ -488,6 +492,17 @@ export function useTable<TParams extends Api.Common.CommonSearchParams, TRecord>
     clearCache(CacheInvalidationStrategy.CLEAR_ALL, '手动刷新')
     await loadCurrentPage()
   }
+
+  let active = true
+  onActivated(() => {
+    active = true
+  })
+  onDeactivated(() => {
+    active = false
+  })
+  useTableRefresh().on(() => {
+    if (active && appliedFilters.value) void refreshData()
+  })
 
   // 取消当前请求
   const cancelRequest = (): void => {

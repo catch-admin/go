@@ -6,6 +6,22 @@
 
 宿主已跟踪的 [plugins.go](plugins.go) 仍会显示本地注册改动。提交公共骨架时排除插件的导入和 `ai.Entry()`，插件代码与版本在独立仓库维护。新建和接入已有仓库的步骤见[独立开发非内置插件](https://go.catchadmin.com/docs/plugins/create/#独立开发非内置插件)。
 
+## 同时声明插件和 Go 模块
+
+Core v0.2.1 项目继续使用 `Requires`。升级到提供 `plugin.Dependencies` 的版本后，可以在 `plugin.Manifest` 中使用以下写法。示例插件使用 Admin 登录，并直接导入 `golang.org/x/mod/modfile`。
+
+```go
+Dependencies: plugin.Dependencies{
+    Plugins: map[string]string{"admin": "^1.0.0"},
+    Backend: map[string]string{"golang.org/x/mod": "v0.42.0"},
+},
+```
+
+- `Plugins` 和 `Requires` 按插件 ID 合并。同一 ID 的约束去掉首尾空白后必须相同。注册后的 `Requires` 包含全部直接依赖。只使用一种写法即可。
+- `Backend` 可省略。填入时，在入口中用字面量列出插件直接导入的全部第三方 Go 模块及精确版本，包括测试和条件编译代码。标准库、宿主插件、Core 和 Laravel 由宿主管理。包路径要换成所属模块路径，版本可使用完整伪版本。
+- 安装预览在临时副本中解析模块。已有版本冲突时先核对宿主和插件两个 `go.mod`。运行 `catch:check` 核对实际导入和声明。前端依赖继续写在 `web/package.json` 的 `dependencies`。
+- CRUD 模板检查 `Requires` 和 `Dependencies.Plugins`。只有两处都没有声明 `admin` 时才在 `Dependencies.Plugins` 补上 `^1.0.0`。为已有插件追加资源时，核对 `resources.go` 和 `tests/plugin_test.go` 是否都能识别这两个字段。
+
 ## 创建与注册
 
 从宿主根目录执行 `laravel catch:make:plugin article --register --dry-run --json` 预览新插件，去掉 `--dry-run` 重跑以写入并注册。随后用 `laravel catch:make:crud article Post` 生成资源。完整步骤见[开发命令与公告示例](https://github.com/catch-admin/go-core/blob/main/docs/11-dev-commands.md)。
@@ -25,6 +41,7 @@ plugins/<id>/
 ├── routes/
 │   └── admin.go                      # Laravel 命名路由、分组中间件、handler
 ├── web/
+│   ├── package.json                  # 可选，插件专用的 npm 依赖
 │   ├── types/api.generated.ts        # catch:gen:types 生成的前端接口类型
 │   ├── pages/                        # 插件的 Vue 页面组件
 │   ├── components/
@@ -55,14 +72,14 @@ plugins/<id>/
 
 ## 前端页面与路由
 
-插件专用依赖写进 `plugins/<id>/web/package.json`。支持自动安装前端依赖的 Core 会在 `catch:plugin:install` 时按插件目录安装。手动接入或更新依赖时，从项目根目录进入前端宿主 `frontend/` 再执行 pnpm。以下示例假设公告插件已提供 `web/package.json`。
+在 `web/package.json` 中声明插件专用的 npm 依赖，随插件提交。`catch:plugin:install` 发现此文件时会按插件目录安装依赖。手动接入或更新前端依赖时，在项目根目录执行以下命令。
 
 ```sh
 cd frontend
 pnpm --filter ../plugins/announcement/web --fail-if-no-match install --no-frozen-lockfile --ignore-scripts
 ```
 
-将 `announcement` 换成实际插件 ID。业务项目应保存更新后的 `frontend/pnpm-lock.yaml`。插件没有 `web/package.json` 时可跳过这一步。
+将 `announcement` 换成实际插件 ID。业务项目应保存更新后的 `frontend/pnpm-lock.yaml`。没有插件专用依赖时可以省略 `web/package.json`，跳过这一步。
 
 Admin、System、Monitor 的页面从各自的 `web/types/api.generated.ts` 导入接口类型。首次构建或改动 Go 契约后，在宿主根目录执行以下命令。仅修改单个插件时可给生成命令加 `--plugin=system` 等筛选条件。
 
@@ -176,7 +193,7 @@ export default [
 
 **公开组件**放在 `plugins/<id>/web/components/public/` 的第一层。文件名使用首字母大写的插件 ID 加 PascalCase 组件名，例如 `ai/web/components/public/AiPicker.vue`。宿主和其他插件的 Vue 模板可以直接使用 `<AiPicker v-model="value" />`。Vite 按需导入并生成组件类型声明。启动或构建时会检查前缀及重名，包括宿主目录的 `index.vue`。其他目录中的插件组件仍需显式导入。
 
-自动导入适用于静态模板标签。脚本中传递组件对象或使用动态组件时请显式导入。公开组件随前端构建发布，插件停用后标签仍能解析。调用其他插件的接口时，在 `Manifest.Requires` 声明依赖，接口照常鉴权。
+自动导入适用于静态模板标签。脚本中传递组件对象或使用动态组件时请显式导入。公开组件随前端构建发布，插件停用后标签仍能解析。调用其他插件的接口时，在 `Manifest.Dependencies.Plugins` 或 `Manifest.Requires` 声明依赖，接口照常鉴权。
 
 ## 插件语言文件
 
@@ -206,7 +223,7 @@ export default [
 
 ## 各部分如何配合
 
-- **注册**。在 `plugin.go` 里组合清单、路由、迁移和命令。将新入口加入 [plugins.go](plugins.go) 的 `All()`。宿主通过 `catchadmin.ServiceProvider(plugins.All()...)` 统一加载。插件依赖及版本约束声明在 `Manifest.Requires`，使用 Admin 中间件或引用 Admin 权限键的其他插件须显式声明对 `admin` 的依赖。[Admin 注册示例](admin/README.md) · [宿主入口](../bootstrap/app.go) · [插件契约](https://github.com/catch-admin/go-core/blob/main/docs/02-plugins.md)
+- **注册**。在 `plugin.go` 里组合清单、路由、迁移和命令。将新入口加入 [plugins.go](plugins.go) 的 `All()`。宿主通过 `catchadmin.ServiceProvider(plugins.All()...)` 统一加载。插件依赖及版本约束声明在 `Manifest.Dependencies.Plugins` 或 `Manifest.Requires`，使用 Admin 中间件或引用 Admin 权限键的其他插件须显式声明对 `admin` 的依赖。[Admin 注册示例](admin/README.md) · [宿主入口](../bootstrap/app.go) · [插件契约](https://github.com/catch-admin/go-core/blob/main/docs/02-plugins.md)
 - **HTTP**。在 `plugin.go` 中设置 `plugin.Definition{Routes: routes.Admin}`。在 `routes/admin.go` 的 `func Admin(router *routing.Router)` 中注册命名路由和中间件。路径相对于后台前缀（默认 `/admin`）。目录校验与宿主挂载都会调用回调，注册结果须一致且无外部副作用。Handler 统一放在 `plugins/<id>/handlers/`，按资源分文件。[后台路由](admin/routes/admin.go) · [路由契约](https://github.com/catch-admin/go-core/blob/main/docs/04-http-access.md)
 - **授权**。插件自行选择中间件。使用 Admin 鉴权时，给受保护的路由组依次挂载 `middleware.Authenticate{}` 和 `middleware.Permission{}`，在 `Manifest.Permissions` 声明与路由名相同的权限键。页面与按钮仍由 `Manifest.Menus` 声明。
 - **表单验证**。插件的请求结构放在 `handlers/requests/`，保持 `requests` 包。请求结构在 `Rules()` 中用 `validation.For` 声明规则，Handler 调用 `r.Validate[requests.Role]()`，失败时返回 `api.Fail(err)`。多条规则以 `rule.Bail` 开头，当前字段首次失败后继续验证其他字段。HTTP 与命令共用 `requests.NewAdminForm(id)` 创建的 `adminForm`。新增传 `nil`，编辑传路由 ID 的指针。[角色表单](admin/handlers/requests/role.go) · [登录表单](admin/handlers/requests/login.go) · [管理员表单](admin/handlers/requests/admin.go)

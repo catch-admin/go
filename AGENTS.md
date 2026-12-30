@@ -13,20 +13,21 @@
 
 沿用同插件的实现和[插件约定](plugins/README.md)。Core 开发命令仅在 `APP_ENV=local` 或 `testing` 下可用。
 
-- **插件注册**　依赖、菜单和权限在 `plugin.go` 声明。生成前用 `--dry-run --json` 核对写入范围。新建插件时，`catch:make:plugin` 加 `--register` 才会更新宿主清单。
+- **插件注册**　在 `plugin.go` 的 `Entry()` 中返回 `plugin.Entry`。`Manifest` 声明基本信息、依赖、菜单和权限，`Plugin` 使用 `plugin.Definition` 注册路由、命令和迁移。生成前用 `--dry-run --json` 核对写入范围。新建插件时，`catch:make:plugin` 加 `--register` 才会更新宿主清单。
+- **插件依赖**　先用 `go doc go.catchadmin.com/catchadmin/plugin.Manifest` 核对实际版本。v0.2.1 沿用 `Requires`。支持新字段时，`Dependencies.Plugins` 声明直接插件约束，`Dependencies.Backend` 可固定第三方 Go 模块版本。已有约束保持一致，生成 CRUD 后核对 `resources.go` 和入口测试。
 - **权限**　注册、启用和角色授权相互独立。服务端按实际动作检查权限、数据范围和字段读写。修改共享查询时核对列表、下拉和导出各自的范围。
 - **接口**　保持路由名、权限键和响应兼容。后台用 `api.OK`、`api.Page`、`api.Fail` 返回结果。改动请求或响应类型时，核对所有引用它的 `operations.go`。
 - **类型生成**　首次构建后台或 Go 接口契约变更后，对每个受影响的插件运行 `go run . catch:gen:types --plugin=<id> --json` 并检查差异。Vue 从 `web/types/api.generated.ts` 的 `Operations` 取类型，禁止手改生成文件。
 - **数据**　优先用 Laravel Model 和查询构造器。改表时新增并注册前向迁移，保留已发布的迁移。内部字段 `deleted_at` 不对外暴露。
 - **多语言**　Go 和 Vue 共用插件的 `lang/zh-CN.json` 与 `lang/en.json`。文件写相对键，调用时加插件 ID 前缀。
-- **前端**　复用[后台组件和 Hooks](frontend/README.md) 及 `adminRequest`。插件内用相对路径，跨插件显式导入用 `@plugins/<id>/web/...`，禁止用多层 `../` 跨插件。宿主公共代码用 `@/`，图片用 `@imgs/`。
+- **前端**　插件专用的 npm 依赖由作者在 `web/package.json` 声明并随插件提交，[手动安装](frontend/README.md)后检查宿主 `frontend/pnpm-lock.yaml`。复用[后台组件和 Hooks](frontend/README.md) 及 `adminRequest`。插件内用相对路径，跨插件显式导入用 `@plugins/<id>/web/...`，禁止用多层 `../` 跨插件。宿主公共代码用 `@/`，图片用 `@imgs/`。
 
 ## Skills
 
 按任务选读 [.agents/skills/](.agents/skills/) 下的 `<名称>/SKILL.md`。
 
-- 插件装配、事件、站内通知和设置页用 `catchadmin-plugin`，插件固定调度和后台计划用 `catchadmin-schedule`。
-- 业务资源和查询用 `catchadmin-crud`，接口契约与类型生成用 `catchadmin-api`，插件回归验证用 `catchadmin-testing`。
+- 插件装配、依赖、事件、站内通知和设置页用 `catchadmin-plugin`，插件固定调度和后台计划用 `catchadmin-schedule`。
+- CRUD 模板、业务资源和查询用 `catchadmin-crud`，接口契约与类型生成用 `catchadmin-api`，插件回归验证用 `catchadmin-testing`。
 - Vue 后台用 `catchadmin-frontend`，菜单同步、动作授权和数据权限用 `catchadmin-permission`。
 - XLSX 导入导出及任务通知用 `catchadmin-excel`，System 附件和数据字典分别用 `catchadmin-file`、`catchadmin-dictionary`。
 - 缺少 CatchAdmin 技能时，用 `go list -m -f '{{.Dir}}' go.catchadmin.com/catchadmin` 定位当前 Core，直接读取其中的 `skills/` 和 `docs/README.md`。
