@@ -24,10 +24,8 @@ type PositionOptionFilters struct {
 }
 
 func (f PositionOptionFilters) Apply(q *model.Builder[models.Position]) *model.Builder[models.Position] {
-	if f.Name != "" {
-		q = q.WhereLike("name", "%"+f.Name+"%", false)
-	}
-	return q.WhereEqIf(f.Status != 0, "status", f.Status)
+	return q.WhereContainsIf(f.Name != "", "name", f.Name).
+		WhereEqIf(f.Status != 0, "status", f.Status)
 }
 
 type UpdatePosition struct {

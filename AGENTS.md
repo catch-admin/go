@@ -14,7 +14,7 @@
 沿用同插件的实现和[插件约定](plugins/README.md)。Core 开发命令仅在 `APP_ENV=local` 或 `testing` 下可用。
 
 - **插件注册**　在 `plugin.go` 的 `Entry()` 中返回 `plugin.Entry`。`Manifest` 声明基本信息、依赖、菜单和权限，`Plugin` 使用 `plugin.Definition` 注册路由、命令和迁移。生成前用 `--dry-run --json` 核对写入范围。新建插件时，`catch:make:plugin` 加 `--register` 才会更新宿主清单。
-- **插件依赖**　先用 `go doc go.catchadmin.com/catchadmin/plugin.Manifest` 核对实际版本。v0.2.1 沿用 `Requires`。支持新字段时，`Dependencies.Plugins` 声明直接插件约束，`Dependencies.Backend` 可固定第三方 Go 模块版本。已有约束保持一致，生成 CRUD 后核对 `resources.go` 和入口测试。
+- **插件依赖**　先用 `go doc go.catchadmin.com/catchadmin/plugin.Manifest` 核对当前版本的字段。Core `v0.2.2` 支持用 `Dependencies.Plugins` 声明直接依赖的插件及版本约束，用 `Dependencies.Backend` 固定第三方 Go 模块版本。已有插件可沿用 `Requires`。同一插件在两处声明时，版本约束必须一致。生成 CRUD 后核对 `resources.go` 和入口测试。
 - **权限**　注册、启用和角色授权相互独立。服务端按实际动作检查权限、数据范围和字段读写。修改共享查询时核对列表、下拉和导出各自的范围。
 - **接口**　保持路由名、权限键和响应兼容。后台用 `api.OK`、`api.Page`、`api.Fail` 返回结果。改动请求或响应类型时，核对所有引用它的 `operations.go`。
 - **类型生成**　首次构建后台或 Go 接口契约变更后，对每个受影响的插件运行 `go run . catch:gen:types --plugin=<id> --json` 并检查差异。Vue 从 `web/types/api.generated.ts` 的 `Operations` 取类型，禁止手改生成文件。
@@ -46,7 +46,7 @@
 | Inertia 页面 | `npm run types:check`、`npm run check`、`npm run build` |
 
 - 对改动的 Go 文件运行 `gofmt`。安装、迁移或清理前确认目标环境。
-- 改动查询、迁移或事务时，分别用 MySQL 和 PostgreSQL 验证。`DATABASE_URL` 指向独立测试环境，账号需能创建测试库。涉及 Redis 时再配置 `LARAVEL_TEST_REDIS_URL`。
+- 改动查询、迁移或事务时，分别用 SQLite、MySQL 和 PostgreSQL 验证。SQLite 测试使用 `DATABASE_URL=sqlite::memory:`，多连接和子进程测试使用独立临时文件。MySQL 和 PostgreSQL 的 `DATABASE_URL` 指向独立测试环境，账号需能创建测试库。涉及 Redis 时再配置 `LARAVEL_TEST_REDIS_URL`。
 - 改动权限时，用受限角色验证页面和直接 HTTP 请求，确认被拒绝的写入没有改变数据。
 
 综合检查用 `go run . catch:check --verify --json`。加 `--plugin=<id>` 会跳过宿主和其他插件的 Go 测试，也会跳过前端测试和 Lint。

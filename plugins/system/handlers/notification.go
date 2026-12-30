@@ -101,10 +101,14 @@ type NotificationReadCount struct {
 }
 
 func (NotificationBatchRead) Update(r *web.Request) *web.Response {
-	var form requests.NotificationRange
+	// Reject legacy category-scoped requests before they can mark other categories as read.
+	var form struct {
+		requests.NotificationRange
+		Category string `json:"category"`
+	}
 	if err := r.ValidateInto(&form,
 		rule.Field(&form.ThroughID, rule.Required, rule.Min(1)),
-		rule.Field(&form.Category, rule.Max(96), rule.Regex(`^[a-z0-9_-]+$`)),
+		rule.Field(&form.Category, rule.Missing),
 	); err != nil {
 		return api.Fail(err)
 	}

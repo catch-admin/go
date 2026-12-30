@@ -23,7 +23,6 @@
     () => stores.value[props.snapshot?.store || ''] || props.snapshot?.store || '—'
   )
   const scopeLabels = computed<Record<string, string>>(() => ({
-    prefix: $t('monitor.cache.prefix'),
     table: $t('monitor.cache.table'),
     db: $t('monitor.cache.currentDatabase')
   }))
@@ -66,7 +65,7 @@
       :label="$t('monitor.cache.liveKeys')"
       :value="snapshot.key_count"
     >
-      {{ $t('monitor.cache.unexpired', { scopeLabel }) }}
+      {{ $t('monitor.cache.unexpired') }}
     </MonitorMetric>
   </div>
   <div class="monitor-grid">

@@ -2,27 +2,20 @@ package requests
 
 import (
 	"go.catchadmin.com/catchadmin/api"
-	"go.catchadmin.com/catchadmin/resource"
 	"go.laravel.com/model"
 
 	"plugins/system/models"
 )
 
 type NotificationRange struct {
-	ThroughID int64  `json:"through_id" description:"通知 ID 上限，包含该编号"`
-	Category  string `json:"category,omitzero" description:"通知类别，包含其子类"`
+	ThroughID int64 `json:"through_id" description:"通知 ID 上限，包含该编号"`
 }
 
 func (f NotificationRange) Apply(q *model.Builder[models.Notification]) *model.Builder[models.Notification] {
 	if f.ThroughID > 0 {
-		q = q.WhereLe("id", f.ThroughID)
+		return q.WhereLe("id", f.ThroughID)
 	}
-	if f.Category == "" {
-		return q
-	}
-	return q.WhereGroup(func(q *model.Builder[models.Notification]) *model.Builder[models.Notification] {
-		return q.WhereEq("type", f.Category).OrWhereLike("type", resource.Prefix.LikePattern(f.Category+"."), true)
-	})
+	return q
 }
 
 type NotificationFilters struct {

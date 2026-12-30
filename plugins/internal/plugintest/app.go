@@ -4,6 +4,7 @@ package plugintest
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"testing"
 
 	"go.catchadmin.com/catchadmin"
@@ -107,6 +108,17 @@ func RowID(t *testing.T, client *laraveltest.Client, query *db.Query) int64 {
 func CommittedContext(t *testing.T, extra ...plugin.Entry) context.Context {
 	t.Helper()
 	client := New(t, extra...)
+	// RefreshDatabase uses a private SQLite memory database per connection.
+	if db.From(client.Context()).Dialect() == db.SQLite {
+		options := Options(extra...)
+		options.Drivers = testapp.Drivers()
+		client = laraveltest.New(t, options, laraveltest.Env(map[string]string{
+			"APP_ENV":      "testing",
+			"DATABASE_URL": "sqlite:" + filepath.Join(t.TempDir(), "test.sqlite"),
+		}))
+		client.Command("migrate").AssertSuccessful()
+		return client.Context()
+	}
 	// Independent transactions need committed fixtures in RefreshDatabase's isolated database.
 	conn, err := db.Open(db.Config{URL: config.From(client.Context()).Database.URL}, testapp.Drivers()...)
 	if err != nil {

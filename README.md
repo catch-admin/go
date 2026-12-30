@@ -36,7 +36,7 @@ CatchAdmin Go 是基于 **Laravel for Go 和 Vue 3** 的开源后台管理框架
 | 前端 | Vue 3、TypeScript、Vue Router、Pinia |
 | UI | Element Plus、Tailwind CSS |
 | 构建 | Vite、pnpm |
-| 数据库 | MySQL、PostgreSQL |
+| 数据库 | SQLite、MySQL、PostgreSQL |
 
 ## 核心功能
 
@@ -92,7 +92,11 @@ https://go.catchadmin.com/install.md
 
 - Go 1.27+
 - Node.js 22.18+（22.x）、24.11+（24.x）或 26+，npm、pnpm 12.26.0+
-- MySQL 或 PostgreSQL
+- SQLite 随 Go 应用编译，也可使用 MySQL 或 PostgreSQL
+
+本地开发可在网页或命令行安装向导中选择 SQLite，默认文件为 `storage/database/catchadmin.sqlite`。已有项目接入 SQLite 时，将宿主和插件模块的 Core 依赖同步升级到 `v0.2.2` 或更高版本，并在 `bootstrap/app.go` 的 `Drivers` 中注册 `go.laravel.com/db/sqlite` 的 `sqlite.Driver`。
+
+无人值守安装可设置 `DATABASE_URL=sqlite:storage/database/catchadmin.sqlite`。通过进程提供的地址不会写入 `.env`，请为后续的 Web、队列和调度进程设置相同的值。Compose 继续使用 PostgreSQL。
 
 ### 安装
 
@@ -100,7 +104,11 @@ https://go.catchadmin.com/install.md
 go run go.catchadmin.com/create@latest demo
 ```
 
-按提示配置数据库并创建超级管理员。已有源码时，在项目根目录运行 `go run . catch:install`。本地交互安装成功后，`catch:install` 自动运行 `laravel dev`，未安装 Laravel CLI 时运行 `npm run dev`。按 Ctrl+C 停止服务。只安装不启动时，在创建或安装命令后追加 `--no-dev`。
+在本地交互终端中，下载完成后可选择网页安装、命令行安装或仅下载源码。按回车默认选择网页安装。请保持终端运行，安装页就绪后创建器会自动打开浏览器。若未打开，请访问终端显示的安装地址。按提示配置数据库并创建超级管理员。
+
+如果已下载源码且尚未配置应用，在项目根目录运行 `go run .`，再访问[本机安装页](http://127.0.0.1:8000/install)。也可以运行 `go run . catch:install` 进入命令行向导。
+
+本地交互安装成功后，`catch:install` 自动运行 `laravel dev`，未安装 Laravel CLI 时运行 `npm run dev`。按 Ctrl+C 停止服务。只想完成安装时，给 `create` 或 `catch:install` 追加 `--no-dev`，使用命令行向导且不启动开发服务。
 
 ### 本地开发
 
@@ -110,7 +118,7 @@ go run go.catchadmin.com/create@latest demo
 npm run dev
 ```
 
-也可使用 Laravel CLI 运行 `laravel dev`。使用 Core `v0.2.0` 全新安装时，默认登录地址为 [http://localhost:8008/#/auth/login](http://localhost:8008/#/auth/login)。如果 Vite 显示其他端口，请在它打印的地址后加上 `/#/auth/login`，使用安装时创建的账号登录。
+也可使用 Laravel CLI 运行 `laravel dev`。Vite 默认打开 [后台登录页](http://localhost:8008/#/auth/login)。如果 Vite 显示其他端口，请在它打印的地址后加上 `/#/auth/login`，使用安装时创建的账号登录。
 
 安装向导会生成根目录的 `.env` 和后台的 `frontend/.env.local`。默认语言和回退语言由 `APP_LOCALE`、`APP_FALLBACK_LOCALE` 控制，模板均设为 `zh-CN`。骨架已注册中英文语言文件，首次安装无需运行 `lang:publish`。
 
@@ -128,7 +136,7 @@ cd demo
 
 打开脚本最后打印的登录地址。当前源码的 Docker 脚本默认使用 `8008` 端口。
 
-插件入口和依赖示例见[插件开发约定](plugins/README.md)。Core v0.2.1 继续使用 `Manifest.Requires`，升级前先核对宿主和插件模块的 Core 版本。
+插件入口和依赖示例见[插件开发约定](plugins/README.md)。Core `v0.2.2` 支持 `Manifest.Dependencies`，也兼容已有的 `Manifest.Requires`。
 
 ## AI 辅助开发
 

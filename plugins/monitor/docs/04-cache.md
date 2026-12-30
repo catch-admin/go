@@ -17,7 +17,7 @@
 
 | 驱动 | 当前实现 | 状态 |
 | --- | --- | --- |
-| `database` | 按缓存配置选择数据库连接和值表，用只读查询验证表可用性，再计数。条件是 `expiration >` 当前时间。配置前缀时按转义后的前缀匹配，有效键范围为 `prefix`，空前缀为 `table`。空表的计数为 0，锁表独立。 | `connected` 表示查询成功，表可用而计数失败为 `partial`。缺连接配置或表名为 `unconfigured`，表查询失败为 `unavailable`。 |
+| `database` | 按缓存配置选择数据库连接和值表，统计整张表中 `expiration` 晚于当前时间的键，`key_scope=table`。共用一张表的应用合并计数，空表计数为 0，锁表独立。`CACHE_PREFIX` 仍用于隔离缓存读写。 | `connected` 表示查询成功，表可用而计数失败为 `partial`。缺连接配置或表名为 `unconfigured`，表查询失败为 `unavailable`。 |
 | `redis` | 使用 `cfg.Cache.RedisConnection` 对应的现有 Redis 连接池，先 `PING`。单机再顺序读取 `INFO stats`、`INFO memory`、`INFO clients` 和 `DBSIZE`。集群只采集连接探测结果。 | 单机为 `connected` 或 `partial`。集群探测成功为 `partial`，并记录 `cluster_scope`。连接失败为 `unavailable`，配置缺失或无效为 `unconfigured`。 |
 | `memory` | 报告当前进程使用内存缓存，键数、空间占用和命中率均为空。 | `local` |
 | `failover` | 返回配置中的 `failover_stores`，页面展示回退顺序。各后端的运行状态和合并指标暂未采集。 | `partial` |
@@ -56,7 +56,7 @@
 
 [定时采样](../schedule.go)每分钟调用一次 `cache.Read`，按 UTC 分钟更新 `monitor_cache_samples`。保存采样时间、驱动、状态、键数、命中率、内存字节数、每秒操作数、连接客户端数。无来源的指标为 `null`。调度锁存储本身不可用时可能缺测，此时按调度日志排查。
 
-接口的 `history` 只返回同一驱动最近 24 小时的记录。总览 `cacheSummary` 返回近一小时历史以及 `sampled_at`、`store`、`status`、`address_configured`、`db`、`hit_rate`、`key_count`、`diagnosis`。同一驱动切换连接或前缀后，历史仍会包含切换前的样本。
+接口的 `history` 只返回同一驱动最近 24 小时的记录。总览 `cacheSummary` 返回近一小时历史以及 `sampled_at`、`store`、`status`、`address_configured`、`db`、`hit_rate`、`key_count`、`diagnosis`。切换连接或升级到整表统计后，历史仍保留原采样值。
 
 页面支持一小时与 24 小时切换，异常记录按状态和连续分钟合并。空数组代表暂无采样，历史读取失败时单独提示并保留实时状态。过期数据按[统一保留规则](../README.md#采集与调度)清理。
 

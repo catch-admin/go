@@ -4,15 +4,12 @@ import (
 	"context"
 	"time"
 
-	"go.catchadmin.com/catchadmin/resource"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	admin "plugins/admin/models"
 	"plugins/monitor/enums"
 )
-
-const maxOperationDurationMS = int64(8 * time.Hour / time.Millisecond)
 
 type SessionCounts struct {
 	Total   int `json:"total"`
@@ -41,11 +38,10 @@ func (f SessionFilters) matchAccount(q *db.Query) *db.Query {
 	if f.Keyword == "" {
 		return q
 	}
-	pattern := resource.Contains.LikePattern(f.Keyword)
-	departments := model.Query[admin.Department]().WhereLike("name", pattern, false).Select("id")
-	return q.WhereIn("department_id", departments).
-		OrWhereLike("admin.username", pattern, false).
-		OrWhereEq("login_ip", f.Keyword)
+	departments := model.Query[admin.Department]().WhereContains("name", f.Keyword).Select("id")
+	return q.WhereIn("department_id", departments).OrWhereGroup(func(q *db.Query) *db.Query {
+		return q.WhereContains("admin.username", f.Keyword)
+	}).OrWhereEq("login_ip", f.Keyword)
 }
 
 func (f SessionFilters) matchState(q *db.Query) *db.Query {
@@ -66,11 +62,11 @@ func CountOnlineAccounts(ctx context.Context, now time.Time, keyword string) (in
 	return sessionAccounts(now).Scope(f.matchAccount).Count(db.Writer(ctx))
 }
 
-func OnlineSessions(ctx context.Context, now time.Time, f SessionFilters) *db.Query {
+func OnlineSessions(_ context.Context, now time.Time, f SessionFilters) *db.Query {
 	accounts := sessionAccounts(now).Scope(f.matchAccount)
 	activity := accounts.Select("admin.id", "admin.username", "admin.avatar", "admin.department_id", "admin.login_at", "admin.login_ip").
 		LeftJoinOn("admin_operation_logs as ops", func(on *db.Query) *db.Query {
-			return sessionOperation(ctx, on, now)
+			return sessionOperation(on, now)
 		}).
 		SelectRaw("case when admin.login_at <= ? then coalesce(max(ops.created_at), admin.login_at) end as last_seen_at", now).
 		GroupBy("admin.id", "admin.username", "admin.avatar", "admin.department_id", "admin.login_at", "admin.login_ip")
@@ -107,7 +103,7 @@ func CountSessions(ctx context.Context, now time.Time, activeWindow time.Duratio
 
 	observed, err := accounts.WhereLt("login_at", cutoff).
 		JoinOn("admin_operation_logs as ops", func(on *db.Query) *db.Query {
-			return sessionOperation(ctx, on, now).WhereGe("ops.created_at", cutoff)
+			return sessionOperation(on, now).WhereGe("ops.created_at", cutoff)
 		}).
 		CountDistinct(ctx, "admin.id")
 	if err != nil {
@@ -119,14 +115,8 @@ func CountSessions(ctx context.Context, now time.Time, activeWindow time.Duratio
 	return counts, nil
 }
 
-// Allow one second of uncertainty when excluding requests started before this login.
-func sessionOperation(ctx context.Context, on *db.Query, now time.Time) *db.Query {
-	on = on.WhereColumn("ops.admin_id", "=", "admin.id").
-		WhereLe("ops.created_at", now).
+func sessionOperation(on *db.Query, now time.Time) *db.Query {
+	return on.WhereColumn("ops.admin_id", "=", "admin.id").
 		WhereColumn("ops.created_at", ">", "admin.login_at").
-		WhereBetween("ops.duration", 0, maxOperationDurationMS)
-	if db.From(ctx).Dialect() == db.Postgres {
-		return on.WhereRaw("ops.created_at - (cast(ops.duration as bigint) + 1000) * interval '1 millisecond' > admin.login_at")
-	}
-	return on.WhereRaw("ops.created_at > timestampadd(microsecond, (ops.duration + 1000) * 1000, admin.login_at)")
+		WhereLe("ops.created_at", now)
 }

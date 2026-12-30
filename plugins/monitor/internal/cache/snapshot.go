@@ -115,17 +115,14 @@ func database(ctx context.Context, s *Snapshot, cfg *config.Config) {
 	}
 	s.Status = enums.CacheConnected
 	s.Diagnosis = "缓存数据表可用"
-	s.KeyScope = enums.CacheKeyPrefix
-	if cfg.Cache.Prefix == "" {
-		s.KeyScope = enums.CacheKeyTable
-	}
-	count, err := models.CacheCount(ctx, cfg.Cache.Table, cfg.Cache.Prefix, date.Now(ctx))
+	s.KeyScope = enums.CacheKeyTable
+	count, err := models.CacheCount(ctx, cfg.Cache.Table, date.Now(ctx))
 	if err != nil {
 		s.diagnose(enums.CachePartial, "缓存可用，键数量暂不可用", failure(ctx, enums.CacheConnectionFailed))
 		return
 	}
 	s.KeyCount = new(int64(count))
-	s.Diagnostics = append(s.Diagnostics, fmt.Sprintf("当前范围内 %d 个有效键", count))
+	s.Diagnostics = append(s.Diagnostics, fmt.Sprintf("缓存表共 %d 个有效键", count))
 }
 
 func redisSnapshot(ctx context.Context, s *Snapshot, name string, policy options.Settings) {

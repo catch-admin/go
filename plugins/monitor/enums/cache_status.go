@@ -26,7 +26,6 @@ const (
 type CacheKeyScope string
 
 const (
-	CacheKeyPrefix CacheKeyScope = "prefix"
-	CacheKeyTable  CacheKeyScope = "table"
-	CacheKeyDB     CacheKeyScope = "db"
+	CacheKeyTable CacheKeyScope = "table"
+	CacheKeyDB    CacheKeyScope = "db"
 )

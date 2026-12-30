@@ -47,7 +47,7 @@ func TestPositionStatus(t *testing.T) {
 	url := fmt.Sprintf("%s/%d", positions, id)
 	manager.GetJSON(positions+"?name=%20Editor%20&status=2").AssertOK().AssertJSONPath("data.0.id", id).
 		AssertJSONPath("data.0.status", 2)
-	manager.GetJSON(positions+"?name=Edit_r&status=2&current=2&size=1").AssertOK().
+	manager.GetJSON(positions+"?name=Edit&status=2&current=2&size=1").AssertOK().
 		AssertJSONPath("total", 1).AssertJSONPath("current", 2).AssertJSONCount("data", 0)
 
 	manager.PutJSON(url, map[string]any{"name": "Senior editor", "code": "editor", "status": 1}).AssertOK()

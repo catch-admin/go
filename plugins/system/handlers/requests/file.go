@@ -2,7 +2,6 @@ package requests
 
 import (
 	"go.catchadmin.com/catchadmin/api"
-	"go.catchadmin.com/catchadmin/resource"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -25,9 +24,10 @@ type FileFilters struct {
 
 func (f FileSearch) Apply(q *model.Builder[models.File]) *model.Builder[models.File] {
 	if f.Keyword != "" {
-		pattern := resource.Contains.LikePattern(f.Keyword)
 		q = q.WhereGroup(func(q *model.Builder[models.File]) *model.Builder[models.File] {
-			return q.WhereLike("original_name", pattern, false).OrWhereLike("display_name", pattern, false)
+			return q.WhereContains("original_name", f.Keyword).OrWhereGroup(func(q *model.Builder[models.File]) *model.Builder[models.File] {
+				return q.WhereContains("display_name", f.Keyword)
+			})
 		})
 	}
 	if f.Provider != "" {

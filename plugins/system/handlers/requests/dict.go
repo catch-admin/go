@@ -1,7 +1,6 @@
 package requests
 
 import (
-	"go.catchadmin.com/catchadmin/resource"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -59,9 +58,10 @@ type DictFilters struct {
 
 func (f DictFilters) Apply(q *model.Builder[models.Dict]) *model.Builder[models.Dict] {
 	if f.Keyword != "" {
-		pattern := resource.Contains.LikePattern(f.Keyword)
 		q = q.WhereGroup(func(q *model.Builder[models.Dict]) *model.Builder[models.Dict] {
-			return q.WhereLike("name", pattern, false).OrWhereLike("code", pattern, false)
+			return q.WhereContains("name", f.Keyword).OrWhereGroup(func(q *model.Builder[models.Dict]) *model.Builder[models.Dict] {
+				return q.WhereContains("code", f.Keyword)
+			})
 		})
 	}
 	return q.WhereEqIf(f.Status != "", "status", f.status())

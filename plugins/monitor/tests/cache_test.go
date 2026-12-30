@@ -34,7 +34,7 @@ func TestRedisSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Status != enums.CacheConnected || s.DB == nil || *s.DB != 3 || s.KeyCount == nil ||
+	if s.Status != enums.CacheConnected || s.KeyScope != enums.CacheKeyDB || s.DB == nil || *s.DB != 3 || s.KeyCount == nil ||
 		s.OpsPerSecond == nil || s.UsedMemoryBytes == nil || s.ConnectedClients == nil {
 		t.Fatalf("unexpected Redis snapshot: %+v", s)
 	}

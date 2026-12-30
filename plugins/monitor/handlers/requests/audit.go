@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"go.catchadmin.com/catchadmin/api"
-	"go.catchadmin.com/catchadmin/resource"
 	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -84,9 +83,10 @@ func (f AuditQuery) Apply(q *model.Builder[models.AuditEvent]) *model.Builder[mo
 		q = q.WhereLt("last_at", *f.End)
 	}
 	if f.Keyword != "" {
-		pattern := resource.Contains.LikePattern(f.Keyword)
 		q = q.WhereGroup(func(q *model.Builder[models.AuditEvent]) *model.Builder[models.AuditEvent] {
-			return q.WhereLike("event_no", pattern, false).OrWhereLike("title", pattern, false)
+			return q.WhereContains("event_no", f.Keyword).OrWhereGroup(func(q *model.Builder[models.AuditEvent]) *model.Builder[models.AuditEvent] {
+				return q.WhereContains("title", f.Keyword)
+			})
 		})
 	}
 	return q

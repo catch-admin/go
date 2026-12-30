@@ -9,7 +9,6 @@ export interface NotificationItem {
 }
 
 export type NotificationQuery = Partial<Api.Common.CommonSearchParams> & {
-  category?: string
   through_id?: number
   unread?: boolean
 }
@@ -20,5 +19,5 @@ export interface NotificationSummary {
   unread_count: number
 }
 export type NotificationReadResult = NotificationItem
-export type NotificationReadAllInput = { category?: string; through_id: number }
+export type NotificationReadAllInput = { through_id: number }
 export type NotificationReadCount = { updated: number }

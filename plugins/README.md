@@ -8,7 +8,7 @@
 
 ## 同时声明插件和 Go 模块
 
-Core v0.2.1 项目继续使用 `Requires`。升级到提供 `plugin.Dependencies` 的版本后，可以在 `plugin.Manifest` 中使用以下写法。示例插件使用 Admin 登录，并直接导入 `golang.org/x/mod/modfile`。
+从 Core `v0.2.2` 开始，可以在 `plugin.Manifest` 的 `Dependencies` 字段中同时声明插件依赖和第三方 Go 模块。已有插件可继续使用 `Requires`。下面的示例插件使用 Admin 登录，并直接导入 `golang.org/x/mod/modfile`。
 
 ```go
 Dependencies: plugin.Dependencies{

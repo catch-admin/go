@@ -134,12 +134,26 @@ func TestSessionStateAndActivitySource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	logs := db.Table("admin_operation_logs")
+	future := operation(c.Now().Add(time.Second), 200, 200)
+	future["admin_id"] = id
+	if err := logs.Insert(c.Context(), future); err != nil {
+		t.Fatal(err)
+	}
+	const summaryURL = "/admin/monitor/sessions/summary"
+	m.GetJSON(summaryURL).AssertOK().AssertJSONPath("data.idle", 1)
+	m.GetJSON(sessionsURL+"active").AssertOK().AssertJSONPath("total", 0)
+
+	// This request started before login but was logged at the observation time.
 	log := operation(c.Now(), 200, 200)
 	log["admin_id"] = id
-	if err := db.Table("admin_operation_logs").Insert(c.Context(), log); err != nil {
+	log["duration"] = (6 * time.Minute).Milliseconds()
+	if err := logs.Insert(c.Context(), log); err != nil {
 		t.Fatal(err)
 	}
 	m.GetJSON(sessionsURL+"active").AssertOK().AssertJSONPath("data.0.activity_source", "operation")
+	m.GetJSON(summaryURL).AssertOK().AssertJSONPath("data.total", 1).
+		AssertJSONPath("data.active", 1).AssertJSONPath("data.idle", 0)
 }
 
 func TestOnlineSessionPagination(t *testing.T) {

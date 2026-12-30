@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -45,6 +46,19 @@ func TestDeletingPositionClearsOnlyItsAdminAssignments(t *testing.T) {
 	client.AssertDatabaseMissing("admin_has_positions", db.Values{"position_id": writer})
 	client.AssertDatabaseHas("admin_has_positions", db.Values{"admin_id": adminID, "position_id": reviewer})
 	client.AssertDatabaseHas("admin", db.Values{"id": adminID})
+}
+
+func TestPositionNameSearchMatchesLiteralText(t *testing.T) {
+	_, manager := plugintest.Manager(t)
+	const path = "/admin/positions"
+	id := plugintest.SavedID(t, manager.PostJSON(path, db.Values{"name": "Edit_r 100%"}))
+	plugintest.SavedID(t, manager.PostJSON(path, db.Values{"name": "Editor 1000"}))
+
+	for _, keyword := range []string{"Edit_r", "100%"} {
+		query := "?name=" + url.QueryEscape(keyword)
+		manager.GetJSON(path+query).AssertOK().AssertJSONPath("total", 1).AssertJSONPath("data.0.id", id)
+		manager.GetJSON(path+"/options"+query).AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.0.id", id)
+	}
 }
 
 func TestPositionListPermission(t *testing.T) {

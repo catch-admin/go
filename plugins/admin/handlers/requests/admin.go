@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"go.catchadmin.com/catchadmin/api"
-	"go.catchadmin.com/catchadmin/resource"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -31,11 +30,12 @@ func (f AdminFilters) Apply(q *model.Builder[models.Admin]) *model.Builder[model
 		return q
 	}
 
-	pattern := resource.Contains.LikePattern(f.Keyword)
 	return q.WhereGroup(func(q *model.Builder[models.Admin]) *model.Builder[models.Admin] {
-		return q.WhereLike("username", pattern, false).
-			OrWhereLike("email", pattern, false).
-			OrWhereLike("mobile", pattern, false)
+		return q.WhereContains("username", f.Keyword).OrWhereGroup(func(q *model.Builder[models.Admin]) *model.Builder[models.Admin] {
+			return q.WhereContains("email", f.Keyword)
+		}).OrWhereGroup(func(q *model.Builder[models.Admin]) *model.Builder[models.Admin] {
+			return q.WhereContains("mobile", f.Keyword)
+		})
 	})
 }
 

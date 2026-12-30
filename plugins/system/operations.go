@@ -31,10 +31,10 @@ func operations() []plugin.Operation {
 		{Route: "permission.plugins.disable", Summary: "停用插件", Description: "按插件标识停用插件，先检查依赖该插件的其他插件。"},
 
 		{Route: "permission.operation-logs.index", Summary: "操作日志列表", Description: "默认查询本人操作，scope 传 all 可查看权限范围内的操作记录。", Query: requests.OperationLogFilters{}, Response: handlers.OperationLogRow{}, Page: true},
-		{Route: "admin.notifications.index", Summary: "本人通知列表", Description: "按类别和未读状态分页查询，支持指定通知编号上限。", Query: requests.NotificationFilters{}, Response: models.Notification{}, Page: true},
+		{Route: "admin.notifications.index", Summary: "本人通知列表", Description: "按未读状态分页查询，支持指定通知编号上限。", Query: requests.NotificationFilters{}, Response: models.Notification{}, Page: true},
 		{Route: "admin.notifications.summary", Summary: "本人通知摘要", Description: "查询未读数量，可按通知类别统计。", Query: requests.NotificationSummaryFilters{}, Response: handlers.NotificationSummaryResponse{}},
 		{Route: "admin.notifications.read", Summary: "标记本人通知已读", Description: "按通知 ID 将单条消息标为已读。", Response: models.Notification{}},
-		{Route: "admin.notifications.read-all", Summary: "批量标记本人通知已读", Description: "仅处理编号不超过 through_id 的通知，可限定类别。", Body: requests.NotificationRange{}, Response: handlers.NotificationReadCount{}},
+		{Route: "admin.notifications.read-all", Summary: "批量标记本人通知已读", Description: "仅处理编号不超过 through_id 的通知。", Body: requests.NotificationRange{}, Response: handlers.NotificationReadCount{}},
 
 		{Route: "admin.excel-tasks.index", Summary: "本人导入导出记录", Description: "查询当前账号的 Excel 任务进度和执行结果。", Response: models.ExcelTask{}, Page: true},
 		{Route: "permission.excel-tasks.download", Summary: "下载任务结果", Description: "按任务 ID 下载本人的 Excel 结果文件。", Download: exceltask.XLSXContentType},

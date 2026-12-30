@@ -4,7 +4,7 @@ export type CorePluginMenu = { actions?: Array<{ permission: string, title: stri
 
 export type CoreTreeNodeSystemHandlersFolder = { children: Array<CoreTreeNodeSystemHandlersFolder | null>, count: number, id: number, name: string, parent_id: number }
 
-export type AdminNotificationsIndexQuery = { category?: string, current?: number, size?: number, through_id?: number, unread?: boolean }
+export type AdminNotificationsIndexQuery = { current?: number, size?: number, through_id?: number, unread?: boolean }
 export type AdminNotificationsIndexResponse = { code: 200, current: number, data: Array<{ content: string, created_at: string, data: unknown, id: number, read_at: string | null, title: string, type: string }>, msg: string, size: number, total: number }
 
 export type AdminNotificationsSummaryQuery = { by_category?: boolean }
@@ -12,7 +12,7 @@ export type AdminNotificationsSummaryResponse = { code: 200, data: { by_category
 
 export type AdminNotificationsReadResponse = { code: 200, data: { content: string, created_at: string, data: unknown, id: number, read_at: string | null, title: string, type: string }, msg: string }
 
-export type AdminNotificationsReadAllBody = { category?: string, through_id: number }
+export type AdminNotificationsReadAllBody = { through_id: number }
 export type AdminNotificationsReadAllResponse = { code: 200, data: { updated: number }, msg: string }
 
 export type AdminExcelTasksIndexQuery = { current?: number, size?: number }

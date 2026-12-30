@@ -92,22 +92,25 @@ func TestNotificationRange(t *testing.T) {
 	manager.GetJSON(inbox+"/summary?by_category=1").AssertOK().AssertJSONPath("data.unread_count", 4).
 		AssertJSONPath("data.by_category.audit", 3).AssertJSONPath("data.by_category.other", 1)
 	manager.GetJSON(inbox+"?category=audit&size=200").AssertOK().AssertJSONPath("size", 50).
-		AssertJSONPath("total", 3).AssertJSONPath("data.0.type", "audit.resolved").AssertJSONPath("data.0.data.kind", "audit.resolved")
+		AssertJSONPath("total", 4).AssertJSONPath("data.0.type", "audit.resolved").AssertJSONPath("data.0.data.kind", "audit.resolved")
 	page := manager.GetJSON(inbox+"?size=1&current=2").AssertOK().AssertJSONPath("data.0.type", "other").
 		JSON[struct {
 		Data []models.Notification `json:"data"`
 	}]()
 	bound := page.Data[0].ID
 	manager.GetJSON(fmt.Sprintf("%s?through_id=%d", inbox, bound)).AssertOK().AssertJSONPath("total", 3)
-	for _, form := range []db.Values{{}, {"through_id": 0}, {"through_id": -1}, {"through_id": bound, "category": "%"}} {
+	for _, form := range []db.Values{
+		{}, {"through_id": 0}, {"through_id": -1},
+		{"through_id": bound, "category": "audit"},
+		{"through_id": bound, "category": "%"},
+	} {
 		manager.PutJSON(inbox+"/read", form).AssertUnprocessable()
 	}
-	batch := db.Values{"through_id": bound, "category": "audit"}
-	manager.PutJSON(inbox+"/read", batch).AssertOK().AssertJSONPath("data.updated", 2)
+	manager.GetJSON(inbox+"?unread=1").AssertOK().AssertJSONPath("total", 4)
+	batch := db.Values{"through_id": bound}
+	manager.PutJSON(inbox+"/read", batch).AssertOK().AssertJSONPath("data.updated", 3)
 	manager.PutJSON(inbox+"/read", batch).AssertOK().AssertJSONCount("data", 1).AssertJSONPath("data.updated", 0)
-	manager.GetJSON(inbox+"?unread=1").AssertOK().AssertJSONPath("total", 2)
-	manager.GetJSON(inbox+"?unread=true&size=5").AssertOK().AssertJSONPath("total", 2)
-	manager.PutJSON(inbox+"/read", db.Values{"through_id": bound}).AssertOK().AssertJSONPath("data.updated", 1)
-	manager.GetJSON(inbox+"?unread=1").AssertOK().AssertJSONPath("total", 1).AssertJSONPath("data.0.type", "audit.resolved").AssertJSONPath("data.0.data.kind", "audit.resolved")
+	manager.GetJSON(inbox+"?unread=true&size=5").AssertOK().AssertJSONPath("total", 1).
+		AssertJSONPath("data.0.type", "audit.resolved").AssertJSONPath("data.0.data.kind", "audit.resolved")
 	member.GetJSON(inbox+"/summary").AssertOK().AssertJSONPath("data.unread_count", 4)
 }
