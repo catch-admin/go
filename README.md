@@ -3,6 +3,7 @@
     <img src="frontend/src/assets/images/common/logo.png" width="84" alt="" align="middle"><br>
     CatchAdmin Go
   </h1>
+  <p><strong>简体中文</strong> | <a href="README.en.md">English</a></p>
   <p>快速搭建 Go 管理后台，支持插件扩展、多语言和 AI 辅助开发</p>
   <a href="https://go.catchadmin.com/">官网</a> |
   <a href="https://go.catchadmin.com/#demo">权限演示</a> |
